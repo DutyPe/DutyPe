@@ -1874,9 +1874,9 @@ fun EmployerTrialCountdownCard(
 
             Text(
                 text = when {
-                    isTelugu -> "ఇక ఉచిత పోస్టింగ్ లేదు. ₹1, ₹10, ₹29 లేదా మీకు నచ్చినంత చెల్లించి జాబ్ పోస్ట్ చేయండి మరియు ప్రతి యజమానికి మీ షాప్ పేరు చూపించండి."
-                    isHindi -> "अब कोई फ्री जॉब पोस्ट नहीं है। ₹1, ₹10, ₹29 या अपनी पसंद की राशि देकर जॉब पोस्ट करें और हर नियोक्ता को अपना नाम दिखाएं।"
-                    else -> "No free job posts — pay ₹1, ₹2, ₹10, ₹29 or any amount you choose to post vacancies and showcase your Business/Name at the top of Employer Home."
+                    isTelugu -> "ఇక ఉచిత పోస్టింగ్ లేదు. ₹1, ₹10, ₹29 లేదా మీకు నచ్చినంత చెల్లించి 1 సింగిల్ జాబ్ పోస్ట్ (Instant లేదా Normal, నెలవారీ ప్లాన్ కాదు) పొందండి."
+                    isHindi -> "अब कोई फ्री जॉब पोस्ट नहीं है। ₹1, ₹10, ₹29 या अपनी पसंद की राशि देकर 1 सिंगल जॉब पोस्ट (Instant या Normal, पूरे महीने का प्लान नहीं) पाएं।"
+                    else -> "No free job posts — pay ₹1, ₹10, ₹29 or any custom amount for 1 single job post only (Instant or Normal job, not a whole-month plan) & showcase your name on Employer Home."
                 },
                 fontSize = 12.5.sp,
                 color = Color(0xFF047857).fg(),

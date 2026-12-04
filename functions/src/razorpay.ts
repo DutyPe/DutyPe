@@ -3,7 +3,8 @@ import * as admin from "firebase-admin";
 import * as crypto from "crypto";
 import { onCallSecured } from "./secure-callable";
 import { fail, obj, str, int } from "./lib/input";
-import { planById, DEFAULT_PLANS } from "./subscriptions";
+import { isCallerAdmin } from "./app-config";
+import { planById, PlanRow } from "./subscriptions";
 import { EmployerProfiles, SubscriptionPayments, Values, Wallets } from "./schema";
 import { notify } from "./lib/notify";
 import { ensureWallet, ledgerRef, postEntry, readWallet } from "./referrals";
@@ -28,37 +29,53 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 /**
- * Fulfills the subscription activation or wallet deposit atomically inside a single Firestore transaction.
- * Strictly idempotent: safe to call from both verifyRazorpayPayment callable and razorpayWebhook concurrently.
- * All amounts and plan information are read strictly from the server-validated order record to prevent parameter tampering.
+ * Fulfills the subscription activation, single-job-post credit, or wallet deposit atomically.
+ * Strictly idempotent: safe to call from verifyRazorpayPayment, razorpayWebhook, or admin sync.
+ * IMPORTANT: All Firestore reads are executed BEFORE any writes inside the transaction.
  */
-async function fulfillPayment(
+export async function fulfillPayment(
   uid: string,
   orderId: string,
   paymentId: string
 ) {
   const orderRef = db.collection("razorpay_orders").doc(orderId);
+  const empRef = db.collection(EmployerProfiles.COLLECTION).doc(uid);
+  const paymentRecordRef = db.collection(SubscriptionPayments.COLLECTION).doc(paymentId);
   const now = Date.now();
 
+  // Pre-read order to determine plan / wallet outside write phase
+  const preOrderSnap = await orderRef.get();
+  if (!preOrderSnap.exists) {
+    throw new Error("Order not found: " + orderId);
+  }
+  const preType = String(preOrderSnap.get("type") || "SUBSCRIPTION");
+  const prePlanId = String(preOrderSnap.get("planId") || "");
+
+  let resolvedPlan: PlanRow | null = null;
+  if (preType === "SUBSCRIPTION" && prePlanId) {
+    resolvedPlan = await planById(prePlanId);
+    if (!resolvedPlan) throw new Error("Plan not found: " + prePlanId);
+  } else if (preType === "WALLET") {
+    await ensureWallet(uid);
+  }
+
+  let authPhone = "";
+  let authName = "";
+  try {
+    const u = await admin.auth().getUser(uid);
+    authPhone = u.phoneNumber || "";
+    authName = u.displayName || "";
+  } catch {
+    // non-fatal
+  }
+
   const result = await db.runTransaction(async (tx) => {
+    // ---- 1. READ PHASE (all tx.get calls MUST happen before any tx.update/tx.set) ----
     const orderSnap = await tx.get(orderRef);
     if (!orderSnap.exists) {
       throw new Error("Order not found: " + orderId);
     }
 
-    // Edge Case: Order already processed by previous call or webhook
-    if (orderSnap.get("status") === "PAID") {
-      functions.logger.info("Order already fulfilled", { orderId });
-      return { ok: true, status: "ALREADY_PROCESSED", orderId, paymentId };
-    }
-
-    // Security Check: Enforce matching UID so users cannot claim someone else's order
-    const recordedUid = String(orderSnap.get("uid") || "");
-    if (recordedUid && recordedUid !== uid) {
-      throw new Error("Order ownership mismatch");
-    }
-
-    // Authoritative type, planId and amount read strictly from the order record in Firestore
     const type = String(orderSnap.get("type") || "SUBSCRIPTION");
     const planId = String(orderSnap.get("planId") || "");
     const amountPaise = Number(orderSnap.get("amountPaise") || 0);
@@ -68,31 +85,72 @@ async function fulfillPayment(
       throw new Error("Invalid order amount");
     }
 
-    // Mark PAID in this transaction immediately to block any concurrent fulfillment attempts
+    const recordedUid = String(orderSnap.get("uid") || "");
+    if (recordedUid && recordedUid !== uid) {
+      throw new Error("Order ownership mismatch");
+    }
+
+    // Already processed check
+    const existingPaySnap = await tx.get(paymentRecordRef);
+    if (orderSnap.get("status") === "PAID" && existingPaySnap.exists) {
+      functions.logger.info("Order already fulfilled", { orderId, paymentId });
+      return { ok: true, status: "ALREADY_PROCESSED", orderId, paymentId };
+    }
+
+    const empSnap = await tx.get(empRef);
+    const eventId = `razorpay_${orderId}`;
+    const ledgerSnap = type === "WALLET" ? await tx.get(ledgerRef(eventId)) : null;
+    const walletRead = type === "WALLET" ? await readWallet(tx, uid) : null;
+
+    // ---- 2. COMPUTE & WRITE PHASE ----
     tx.update(orderRef, {
       paymentId,
       status: "PAID",
       verifiedAt: Timestamp.now(),
     });
 
+    const empBusiness = String(empSnap.get(EmployerProfiles.BUSINESS_NAME) || "").trim();
+    const empOwner = String(empSnap.get(EmployerProfiles.OWNER_NAME) || "").trim();
+    const empPhone = String(empSnap.get(EmployerProfiles.PHONE) || authPhone || "").trim();
+    const displayEmployerName = [empOwner || authName, empBusiness || customShopName]
+      .filter((s, idx, arr) => Boolean(s) && arr.indexOf(s) === idx)
+      .join(" · ") || "Employer Account";
+
+    const amountRupees = Math.max(1, Math.round(amountPaise / 100));
+
     if (type === "SUBSCRIPTION" || type === "CUSTOM_EMPLOYER_PLAN") {
-      const amountRupees = Math.max(1, Math.round(amountPaise / 100));
+      const S = EmployerProfiles.Subscription;
+      const currentSub = (empSnap.get(EmployerProfiles.SUBSCRIPTION) || {}) as Record<string, unknown>;
+      const currentPlanId = String(currentSub[S.PLAN_ID] || "");
+      const currentStatus = String(currentSub[S.STATUS] || "NONE");
+      const currentExpires =
+        currentSub[S.EXPIRES_AT] instanceof admin.firestore.Timestamp
+          ? (currentSub[S.EXPIRES_AT] as admin.firestore.Timestamp).toMillis()
+          : 0;
+      const hasActiveMonthlyPlan =
+        currentStatus === "ACTIVE" &&
+        (currentExpires === 0 || currentExpires > now) &&
+        Boolean(currentPlanId) &&
+        !currentPlanId.startsWith("single_post_custom_") &&
+        !currentPlanId.startsWith("custom_");
+
       let effectivePlanId = planId;
       let jobsToAdd = 1;
-      let unlocksToAdd = 5;
+      let unlocksToAdd = 0;
       let validityDays = 30;
       let includeAi = false;
       let aiPerDay = 0;
 
       if (type === "CUSTOM_EMPLOYER_PLAN") {
-        effectivePlanId = `custom_${amountRupees}`;
-        jobsToAdd = amountRupees >= 499 ? 30 : amountRupees >= 99 ? 8 : amountRupees >= 49 ? 3 : 1;
-        unlocksToAdd = amountRupees >= 499 ? 100 : amountRupees >= 99 ? 50 : amountRupees >= 49 ? 25 : 5;
-        validityDays = amountRupees >= 99 ? 45 : 30;
-        includeAi = amountRupees >= 19;
-        aiPerDay = amountRupees >= 99 ? 50 : amountRupees >= 19 ? 10 : 0;
+        // Custom amount (₹1, ₹10, ₹29, or any amount) is STRICTLY for 1 single job post (Normal OR Instant) — NOT a whole-month subscription.
+        effectivePlanId = `single_post_custom_${amountRupees}`;
+        jobsToAdd = 1;
+        unlocksToAdd = 0;
+        validityDays = 30;
+        includeAi = false;
+        aiPerDay = 0;
       } else {
-        const plan = await planById(planId);
+        const plan = resolvedPlan;
         if (!plan) throw new Error("Plan not found: " + planId);
         effectivePlanId = plan.id;
         jobsToAdd = plan.jobs || 1;
@@ -102,83 +160,132 @@ async function fulfillPayment(
         aiPerDay = includeAi ? (plan.aiPerDay || 100) : 0;
       }
 
-      const S = EmployerProfiles.Subscription;
-      const empRef = db.collection(EmployerProfiles.COLLECTION).doc(uid);
-      const empSnap = await tx.get(empRef);
-
-      tx.set(empRef, {
-        [EmployerProfiles.SUBSCRIPTION]: {
-          [S.PLAN_ID]: effectivePlanId,
-          [S.STATUS]: "ACTIVE",
-          [S.START_AT]: Timestamp.fromMillis(now),
-          [S.EXPIRES_AT]: Timestamp.fromMillis(now + validityDays * DAY_MS),
-          [S.CREDITS]: {
-            [S.CREDITS_NORMAL]: FieldValue.increment(jobsToAdd),
-            [S.CREDITS_INSTANT]: FieldValue.increment(unlocksToAdd),
+      if (type === "CUSTOM_EMPLOYER_PLAN" && hasActiveMonthlyPlan) {
+        // Keep existing monthly plan metadata intact and add just +1 single job post credit
+        tx.set(
+          empRef,
+          {
+            [EmployerProfiles.VERIFIED]: true,
+            [EmployerProfiles.SUBSCRIPTION]: {
+              [S.STATUS]: "ACTIVE",
+              [S.CREDITS]: {
+                [S.CREDITS_NORMAL]: FieldValue.increment(1),
+              },
+            },
+            [EmployerProfiles.UPDATED_AT]: Timestamp.fromMillis(now),
           },
-          [S.AI]: includeAi,
-          [S.AI_PER_DAY]: aiPerDay,
-        },
-      }, { merge: true });
+          { merge: true }
+        );
+      } else {
+        tx.set(
+          empRef,
+          {
+            [EmployerProfiles.VERIFIED]: true,
+            [EmployerProfiles.SUBSCRIPTION]: {
+              [S.PLAN_ID]: effectivePlanId,
+              [S.STATUS]: "ACTIVE",
+              [S.START_AT]: Timestamp.fromMillis(now),
+              [S.EXPIRES_AT]: Timestamp.fromMillis(now + validityDays * DAY_MS),
+              [S.CREDITS]: {
+                [S.CREDITS_NORMAL]: FieldValue.increment(jobsToAdd),
+                [S.CREDITS_INSTANT]: FieldValue.increment(unlocksToAdd),
+              },
+              [S.AI]: includeAi,
+              [S.AI_PER_DAY]: aiPerDay,
+            },
+            [EmployerProfiles.UPDATED_AT]: Timestamp.fromMillis(now),
+          },
+          { merge: true }
+        );
+      }
 
       const businessName =
         customShopName ||
-        String(empSnap.get(EmployerProfiles.BUSINESS_NAME) || "").trim() ||
-        String(empSnap.get(EmployerProfiles.OWNER_NAME) || "").trim() ||
+        empBusiness ||
+        empOwner ||
         "Verified Employer";
       const area = String(empSnap.get(EmployerProfiles.AREA) || empSnap.get(EmployerProfiles.ADDRESS) || "India").trim();
 
-      tx.set(db.collection("employer_supporters").doc(uid), {
-        uid,
-        name: businessName,
-        city: area,
-        totalPaidRupees: FieldValue.increment(amountRupees),
-        lastPaidRupees: amountRupees,
-        updatedAt: Timestamp.now(),
-      }, { merge: true });
+      tx.set(
+        db.collection("employer_supporters").doc(uid),
+        {
+          uid,
+          name: businessName,
+          city: area,
+          totalPaidRupees: FieldValue.increment(amountRupees),
+          lastPaidRupees: amountRupees,
+          updatedAt: Timestamp.now(),
+        },
+        { merge: true }
+      );
 
-      const paymentRecordRef = db.collection(SubscriptionPayments.COLLECTION).doc(paymentId);
-      tx.set(paymentRecordRef, {
-        [SubscriptionPayments.EMPLOYER_ID]: uid,
-        [SubscriptionPayments.PLAN_ID]: effectivePlanId,
-        [SubscriptionPayments.AMOUNT_PAISE]: amountPaise,
-        [SubscriptionPayments.UPI_ID_USED]: "RAZORPAY_GATEWAY",
-        [SubscriptionPayments.UTR_NUMBER]: paymentId,
-        [SubscriptionPayments.STATUS]: "VERIFIED",
-        [SubscriptionPayments.CREATED_AT]: Timestamp.fromMillis(now),
-        [SubscriptionPayments.VERIFIED_AT]: Timestamp.fromMillis(now),
-        paymentMethod: "RAZORPAY",
-        orderId,
-      });
+      tx.set(
+        paymentRecordRef,
+        {
+          [SubscriptionPayments.EMPLOYER_ID]: uid,
+          employerName: displayEmployerName,
+          employerPhone: empPhone,
+          [SubscriptionPayments.PLAN_ID]: effectivePlanId,
+          [SubscriptionPayments.AMOUNT_PAISE]: amountPaise,
+          [SubscriptionPayments.UPI_ID_USED]: "RAZORPAY_GATEWAY",
+          [SubscriptionPayments.UTR_NUMBER]: paymentId,
+          [SubscriptionPayments.STATUS]: "VERIFIED",
+          [SubscriptionPayments.CREATED_AT]: Timestamp.fromMillis(now),
+          [SubscriptionPayments.VERIFIED_AT]: Timestamp.fromMillis(now),
+          paymentMethod: "RAZORPAY",
+          orderId,
+          paymentType: type,
+        },
+        { merge: true }
+      );
 
       return { ok: true, status: "ACTIVE", planId: effectivePlanId, orderId, paymentId };
     } else {
       // WALLET DEPOSIT
-      const amountRupees = Math.round(amountPaise / 100);
-      const eventId = `razorpay_${orderId}`;
-
-      const ledgerCheck = await tx.get(ledgerRef(eventId));
-      if (!ledgerCheck.exists) {
-        await ensureWallet(uid);
-        const w = await readWallet(tx, uid);
-        if (w.data[Wallets.BLOCKED] === true) {
+      if (ledgerSnap && !ledgerSnap.exists && walletRead) {
+        if (walletRead.data[Wallets.BLOCKED] === true) {
           throw new Error("User wallet is blocked");
         }
-        postEntry(tx, uid, w, eventId, Values.LedgerType.WALLET_DEPOSIT, amountPaise, orderId);
+        postEntry(tx, uid, walletRead, eventId, Values.LedgerType.WALLET_DEPOSIT, amountPaise, orderId);
       }
 
       const depRef = db.collection("wallet_deposits").doc(orderId);
-      tx.set(depRef, {
-        uid,
-        amountRupees,
-        amountPaise,
-        utr: paymentId,
-        method: "RAZORPAY",
-        orderId,
-        status: "COMPLETED",
-        createdAt: Timestamp.now(),
-        verifiedAt: Timestamp.now(),
-      }, { merge: true });
+      tx.set(
+        depRef,
+        {
+          uid,
+          amountRupees,
+          amountPaise,
+          utr: paymentId,
+          method: "RAZORPAY",
+          orderId,
+          status: "COMPLETED",
+          createdAt: Timestamp.now(),
+          verifiedAt: Timestamp.now(),
+        },
+        { merge: true }
+      );
+
+      // Also mirror into subscription_payment_requests so every successful Razorpay payment is visible in Admin Payments
+      tx.set(
+        paymentRecordRef,
+        {
+          [SubscriptionPayments.EMPLOYER_ID]: uid,
+          employerName: displayEmployerName,
+          employerPhone: empPhone,
+          [SubscriptionPayments.PLAN_ID]: `wallet_deposit_${amountRupees}`,
+          [SubscriptionPayments.AMOUNT_PAISE]: amountPaise,
+          [SubscriptionPayments.UPI_ID_USED]: "RAZORPAY_GATEWAY",
+          [SubscriptionPayments.UTR_NUMBER]: paymentId,
+          [SubscriptionPayments.STATUS]: "VERIFIED",
+          [SubscriptionPayments.CREATED_AT]: Timestamp.fromMillis(now),
+          [SubscriptionPayments.VERIFIED_AT]: Timestamp.fromMillis(now),
+          paymentMethod: "RAZORPAY_WALLET",
+          orderId,
+          paymentType: type,
+        },
+        { merge: true }
+      );
 
       return { ok: true, status: "COMPLETED", amountRupees, orderId, paymentId };
     }
@@ -207,7 +314,7 @@ async function fulfillPayment(
 }
 
 /**
- * Creates an authorized Razorpay Order for a subscription plan or wallet recharge.
+ * Creates an authorized Razorpay Order for a subscription plan, single-post custom payment, or wallet recharge.
  */
 export const createRazorpayOrder = onCallSecured({ enforceAppCheck: false }, async (raw: unknown, context) => {
   const uid = context.auth?.uid;
@@ -227,7 +334,7 @@ export const createRazorpayOrder = onCallSecured({ enforceAppCheck: false }, asy
       fail("invalid-argument", "Custom amount must be between ₹1 and ₹1,00,000");
     }
     amountPaise = amountRupees * 100;
-    description = `DutyPe Employer Plan & Spotlight: ₹${amountRupees}`;
+    description = `Single Job Post Only (Normal/Instant) & Home Spotlight: ₹${amountRupees}`;
   } else if (type === "SUBSCRIPTION") {
     if (!planId) fail("invalid-argument", "planId is required for subscription");
     const plan = await planById(planId);
@@ -303,8 +410,7 @@ export const createRazorpayOrder = onCallSecured({ enforceAppCheck: false }, asy
 });
 
 /**
- * Verifies Razorpay payment signature and activates the subscription or credits wallet immediately.
- * Validates HMAC-SHA256 signature and uses server-recorded order data for fulfillment.
+ * Verifies Razorpay payment signature and activates the subscription, single-job credit, or wallet immediately.
  */
 export const verifyRazorpayPayment = onCallSecured({ enforceAppCheck: false }, async (raw: unknown, context) => {
   const uid = context.auth?.uid;
@@ -326,7 +432,7 @@ export const verifyRazorpayPayment = onCallSecured({ enforceAppCheck: false }, a
     fail("permission-denied", "Payment verification failed: invalid signature");
   }
 
-  // 2. Fulfill atomically inside Firestore transaction (order metadata is read from Firestore)
+  // 2. Fulfill atomically inside Firestore transaction
   return await fulfillPayment(uid, orderId, paymentId);
 });
 
@@ -345,7 +451,6 @@ export const razorpayWebhook = functions
     const signature = req.headers["x-razorpay-signature"] as string;
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || RAZORPAY_KEY_SECRET;
 
-    // MANDATORY signature check: Reject immediately if signature header is missing
     if (!signature) {
       functions.logger.warn("Razorpay webhook rejected: missing signature header");
       res.status(400).send("Missing signature header");
@@ -374,7 +479,12 @@ export const razorpayWebhook = functions
         const orderId = orderEntity?.id || paymentEntity?.order_id;
         const paymentId = paymentEntity?.id;
         const notes = orderEntity?.notes || paymentEntity?.notes || {};
-        const uid = notes.uid;
+        let uid = notes.uid;
+
+        if (!uid && orderId) {
+          const orderDoc = await db.collection("razorpay_orders").doc(orderId).get();
+          uid = orderDoc.get("uid") || "";
+        }
 
         if (orderId && uid) {
           await fulfillPayment(uid, orderId, paymentId || `pay_${Date.now()}`);
@@ -387,3 +497,178 @@ export const razorpayWebhook = functions
       res.status(500).send("Webhook processing error");
     }
   });
+
+/**
+ * Admin callable: fetches recent payments directly from Razorpay API, reconciles any
+ * captured payments that were missed by client callback or webhook (granting credits &
+ * writing VERIFIED records to subscription_payment_requests), and returns the live gateway feed.
+ */
+export const syncRazorpayPayments = onCallSecured({ enforceAppCheck: false }, async (raw: unknown, context) => {
+  if (!(await isCallerAdmin(context))) fail("permission-denied", "Admins only");
+  const data = obj(raw);
+  const count = Math.min(100, Math.max(10, Number(data.count || 50)));
+
+  const authHeader = "Basic " + Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString("base64");
+  const res = await fetch(`https://api.razorpay.com/v1/payments?count=${count}`, {
+    headers: { Authorization: authHeader },
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    functions.logger.error("Razorpay fetch payments failed", { status: res.status, body: errText });
+    fail("internal", "Failed to fetch Razorpay payments: " + errText);
+  }
+
+  interface RzpPaymentItem {
+    id: string;
+    order_id?: string | null;
+    amount: number;
+    status: string;
+    method?: string;
+    contact?: string;
+    email?: string;
+    description?: string;
+    error_description?: string | null;
+    notes?: Record<string, string>;
+    created_at?: number;
+  }
+
+  const body = (await res.json()) as { items?: RzpPaymentItem[] };
+  const items = body.items || [];
+  let newlyVerifiedCount = 0;
+
+  const normalized = [];
+
+  for (const p of items) {
+    const paymentId = String(p.id || "");
+    const orderId = String(p.order_id || "");
+    const amountPaise = Number(p.amount || 0);
+    const status = String(p.status || "");
+    const contact = String(p.contact || "");
+    const notes = p.notes || {};
+    const createdAtMs = (Number(p.created_at || 0) || Math.floor(Date.now() / 1000)) * 1000;
+
+    let uid = String(notes.uid || "");
+    let planId = String(notes.planId || "");
+    let paymentType = String(notes.type || "CUSTOM_EMPLOYER_PLAN");
+    let orderDocExists = false;
+
+    if (orderId) {
+      const orderSnap = await db.collection("razorpay_orders").doc(orderId).get();
+      if (orderSnap.exists) {
+        orderDocExists = true;
+        uid = String(orderSnap.get("uid") || uid);
+        planId = String(orderSnap.get("planId") || planId);
+        paymentType = String(orderSnap.get("type") || paymentType);
+      }
+    }
+
+    if (!uid && contact) {
+      const roleDoc = await db.collection("phoneRoles").doc(contact).get();
+      if (roleDoc.exists) {
+        uid = String(roleDoc.get("uid") || "");
+      } else {
+        try {
+          const authUser = await admin.auth().getUserByPhoneNumber(contact);
+          uid = authUser.uid;
+        } catch {
+          // non-fatal
+        }
+      }
+    }
+
+    let employerName = "";
+    let employerPhone = contact;
+    if (uid) {
+      const empSnap = await db.collection(EmployerProfiles.COLLECTION).doc(uid).get();
+      if (empSnap.exists) {
+        const owner = String(empSnap.get(EmployerProfiles.OWNER_NAME) || "").trim();
+        const biz = String(empSnap.get(EmployerProfiles.BUSINESS_NAME) || "").trim();
+        employerName = [owner, biz].filter((s, idx, arr) => Boolean(s) && arr.indexOf(s) === idx).join(" · ");
+        employerPhone = String(empSnap.get(EmployerProfiles.PHONE) || contact || "");
+      }
+    }
+
+    if (status === "captured") {
+      const existingReq = await db.collection(SubscriptionPayments.COLLECTION).doc(paymentId).get();
+      const orderPaid = orderDocExists
+        ? (await db.collection("razorpay_orders").doc(orderId).get()).get("status") === "PAID"
+        : false;
+
+      if (!existingReq.exists || (orderDocExists && !orderPaid)) {
+        try {
+          const effectiveOrderId = orderId || `rzp_direct_${paymentId}`;
+          if (!orderDocExists && uid) {
+            await db.collection("razorpay_orders").doc(effectiveOrderId).set({
+              orderId: effectiveOrderId,
+              uid,
+              type: paymentType || "CUSTOM_EMPLOYER_PLAN",
+              planId: planId || "",
+              shopName: "",
+              amountPaise,
+              currency: "INR",
+              receipt: `sync_${paymentId}`,
+              status: "CREATED",
+              createdAt: Timestamp.fromMillis(createdAtMs),
+            });
+          }
+
+          if (uid) {
+            await fulfillPayment(uid, effectiveOrderId, paymentId);
+            // Preserve original Razorpay capture timestamp so sorting matches actual payment time
+            await db.collection(SubscriptionPayments.COLLECTION).doc(paymentId).set(
+              { createdAt: Timestamp.fromMillis(createdAtMs) },
+              { merge: true }
+            );
+          } else {
+            const rupees = Math.max(1, Math.round(amountPaise / 100));
+            await db.collection(SubscriptionPayments.COLLECTION).doc(paymentId).set(
+              {
+                [SubscriptionPayments.EMPLOYER_ID]: "razorpay_guest",
+                employerName: String(p.description || "Razorpay Direct Payment"),
+                employerPhone: contact,
+                [SubscriptionPayments.PLAN_ID]: `direct_payment_${rupees}`,
+                [SubscriptionPayments.AMOUNT_PAISE]: amountPaise,
+                [SubscriptionPayments.UPI_ID_USED]: "RAZORPAY_GATEWAY",
+                [SubscriptionPayments.UTR_NUMBER]: paymentId,
+                [SubscriptionPayments.STATUS]: "VERIFIED",
+                [SubscriptionPayments.CREATED_AT]: Timestamp.fromMillis(createdAtMs),
+                [SubscriptionPayments.VERIFIED_AT]: Timestamp.now(),
+                paymentMethod: "RAZORPAY",
+                orderId: orderId || effectiveOrderId,
+              },
+              { merge: true }
+            );
+          }
+          newlyVerifiedCount++;
+        } catch (err) {
+          functions.logger.warn("syncRazorpayPayments reconcile item failed", { paymentId, orderId, err });
+        }
+      }
+    }
+
+    normalized.push({
+      id: paymentId,
+      orderId,
+      amountPaise,
+      status,
+      method: String(p.method || ""),
+      contact,
+      email: String(p.email || ""),
+      uid,
+      employerName,
+      employerPhone,
+      planId: planId || (paymentType === "CUSTOM_EMPLOYER_PLAN" ? `single_post_custom_${Math.round(amountPaise / 100)}` : paymentType),
+      description: String(p.description || ""),
+      errorDescription: String(p.error_description || ""),
+      createdAtMs,
+    });
+  }
+
+  return {
+    ok: true,
+    newlyVerifiedCount,
+    totalFetched: normalized.length,
+    payments: normalized,
+  };
+});

@@ -168,7 +168,7 @@ function chargeForPost(tx, employer, quota, nowMs, config) {
         });
         return "free";
     }
-    (0, input_1.fail)("resource-exhausted", "Free job posting is disabled. Choose any custom amount (from ₹1+) to publish your job and spotlight your business on Employer Home.");
+    (0, input_1.fail)("resource-exhausted", "Free job posting is disabled. Pay any custom amount (₹1+) for 1 single job post (Instant or Normal, not a monthly plan).");
 }
 /** The employer's posts since midnight IST — for the duplicate check. */
 async function postsToday(uid, nowMs) {

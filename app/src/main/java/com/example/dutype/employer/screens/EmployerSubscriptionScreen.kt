@@ -251,9 +251,9 @@ fun EmployerSubscriptionScreen(
                         val activePlan = plans.find { it.id == currentSub.planId }
                         successfulSubscription = if (verifyType == "CUSTOM_EMPLOYER_PLAN") {
                             val title = if (paidShopName.isNotBlank()) {
-                                "$paidShopName (Featured on Employer Home!)"
+                                "1 Single Job Post Unlocked (Instant or Normal) · $paidShopName"
                             } else {
-                                "Spotlight Plan (Featured on Employer Home!)"
+                                "1 Single Job Post Unlocked (Instant or Normal · Not Monthly)"
                             }
                             Triple(title, paymentId, paidCustomAmount)
                         } else {
@@ -308,7 +308,12 @@ fun EmployerSubscriptionScreen(
             if (hasActiveSub) {
                 CurrentPlanCard(
                     aiStatus = aiStatus,
-                    planName = currentPlanObj?.name ?: if (subState.isUnlimitedCampaign) stringResource(R.string.unlimited_campaign) else stringResource(R.string.sub_current_plan_default),
+                    planName = currentPlanObj?.name
+                        ?: when {
+                            subState.planId.startsWith("single_post_custom_") -> "Single Job Post Credit (Instant or Normal)"
+                            subState.isUnlimitedCampaign -> stringResource(R.string.unlimited_campaign)
+                            else -> stringResource(R.string.sub_current_plan_default)
+                        },
                     plan = currentPlanObj,
                     remainingJobs = subState.normalCredits,
                     remainingContacts = subState.instantCredits,
@@ -737,7 +742,7 @@ private fun PayWhatYouWantSpotlightCard(
                     color = Color(0xFF059669)
                 ) {
                     Text(
-                        text = "⭐ PAY ANY AMOUNT (₹1+) · HOME SPOTLIGHT",
+                        text = "⭐ SINGLE JOB POST (₹1+) · NOT A MONTHLY PLAN",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color.White,
@@ -754,7 +759,7 @@ private fun PayWhatYouWantSpotlightCard(
             }
 
             Text(
-                text = "Pay ₹1, ₹2, ₹10, ₹29 or more — feature your Shop/Name on Employer Home",
+                text = "Pay ₹1, ₹10, ₹29 or any custom amount for 1 Single Job Post (Instant or Normal)",
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Ink900.fg(),
@@ -762,7 +767,7 @@ private fun PayWhatYouWantSpotlightCard(
             )
 
             Text(
-                text = "Every rupee counts toward your Employer Home Leaderboard rank so other shops & employers see your name first. You also unlock Job & Contact credits!",
+                text = "Note: Paying a custom amount unlocks 1 single job post only (usable for either 1 Normal or 1 Instant job — NOT a whole-month subscription) and spotlights your shop name on Employer Home.",
                 fontSize = 12.sp,
                 color = Ink700.fg(),
                 lineHeight = 17.sp
@@ -900,7 +905,7 @@ private fun PayWhatYouWantSpotlightCard(
             ) {
                 Text(
                     text = if (parsedAmount >= 1) {
-                        "Pay ₹$parsedAmount & Show My Name (#$projectedRank)"
+                        "Pay ₹$parsedAmount for 1 Job Post (#$projectedRank)"
                     } else {
                         "Enter ₹1 or more"
                     },

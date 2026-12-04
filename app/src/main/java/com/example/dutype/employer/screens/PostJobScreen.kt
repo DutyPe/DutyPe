@@ -1662,7 +1662,7 @@ private fun PostJobNoCreditsSheet(c: PostJobController) {
             )
 
             Text(
-                text = "Job posting requires a paid credit. Pay ₹1, ₹10, ₹29 or any amount you choose on Employer Plans to post your job & feature your Shop/Name on Employer Home.",
+                text = "Job posting requires a paid credit. Pay ₹1, ₹10, ₹29 or any custom amount for 1 single job post only (Instant or Normal job, not a whole-month plan).",
                 style = MaterialTheme.typography.bodyMedium,
                 color = EmployerColors.TextSecondary,
                 textAlign = TextAlign.Center
@@ -1776,7 +1776,7 @@ private fun PostJobSinglePageForm(
                             text = if (totalCredits > 0) {
                                 "$totalCredits Job Credits Available"
                             } else {
-                                "Paid Posting · Pay Any Amount From ₹1"
+                                "1 Single Job Post · Pay Any Amount From ₹1"
                             },
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = Color(0xFF065F46)
@@ -1785,7 +1785,7 @@ private fun PostJobSinglePageForm(
                             text = if (totalCredits > 0) {
                                 "Post your vacancy and connect with verified candidates directly"
                             } else {
-                                "Pay ₹1, ₹10, ₹29+ to unlock posting & feature your Shop/Name on Employer Home"
+                                "Custom amount unlocks 1 single job post (Instant or Normal, not monthly)"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF047857)

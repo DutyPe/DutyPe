@@ -116,7 +116,7 @@ export const postInstantRequest = onCallSecured({}, async (raw: unknown, context
       paid = "normal";
       tx.update(employerRef, `${EmployerProfiles.SUBSCRIPTION}.${S.CREDITS}.${S.CREDITS_NORMAL}`, FieldValue.increment(-1));
     } else {
-      fail("resource-exhausted", "Free urgent posting is disabled. Pay any custom amount (₹1+) to broadcast this Urgent Need and feature your business.");
+      fail("resource-exhausted", "Free urgent posting is disabled. Pay any custom amount (₹1+) for 1 single job post (Instant or Normal, not a monthly plan).");
     }
 
     tx.create(ref, {

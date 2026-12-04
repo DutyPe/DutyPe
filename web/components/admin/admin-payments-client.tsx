@@ -46,14 +46,45 @@ type QrCodeRow = {
   createdAt: number;
 };
 
+type RazorpayLiveRow = {
+  id: string;
+  orderId: string;
+  amountPaise: number;
+  status: string;
+  method: string;
+  contact: string;
+  email: string;
+  uid: string;
+  employerName: string;
+  employerPhone: string;
+  planId: string;
+  description: string;
+  errorDescription: string;
+  createdAtMs: number;
+};
+
+function formatPlanLabel(planId: string) {
+  if (!planId) return "Payment";
+  if (planId.startsWith("single_post_custom_")) {
+    const amt = planId.replace("single_post_custom_", "");
+    return `1 Single Job Post (Custom ₹${amt} · Instant/Normal)`;
+  }
+  return planId.replace(/_/g, " ");
+}
+
 export function AdminPaymentsClient() {
   const services = useMemo(() => getFirebaseServices(), []);
-  const [activeTab, setActiveTab] = useState<"requests" | "qrs">("requests");
+  const [activeTab, setActiveTab] = useState<"requests" | "razorpay" | "qrs">("requests");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "RAZORPAY" | "PENDING" | "VERIFIED" | "REJECTED">("ALL");
 
   // Requests State
   const [requests, setRequests] = useState<PaymentRequestRow[]>([]);
   const [loadingRequests, setLoadingRequests] = useState(true);
   const [rejectReason, setRejectReason] = useState<{ [id: string]: string }>({});
+
+  // Razorpay Live Gateway State
+  const [razorpayPayments, setRazorpayPayments] = useState<RazorpayLiveRow[]>([]);
+  const [syncingRazorpay, setSyncingRazorpay] = useState(false);
 
   // QRs State
   const [qrs, setQrs] = useState<QrCodeRow[]>([]);
@@ -118,6 +149,55 @@ export function AdminPaymentsClient() {
     });
     return () => unsubscribe();
   }, [services]);
+
+  async function syncRazorpayNow(silent = false) {
+    if (!services) return;
+    try {
+      setSyncingRazorpay(true);
+      if (!silent) {
+        setMessage("Syncing live payments from Razorpay...");
+        setError(null);
+      }
+      const res = await httpsCallable<{ count: number }, {
+        ok: boolean;
+        newlyVerifiedCount: number;
+        totalFetched: number;
+        payments: RazorpayLiveRow[];
+      }>(services.functions, "syncRazorpayPayments")({ count: 50 });
+      const data = res.data;
+      setRazorpayPayments(data.payments || []);
+      if (!silent || (data.newlyVerifiedCount || 0) > 0) {
+        setMessage(
+          data.newlyVerifiedCount > 0
+            ? `Synced ${data.totalFetched} Razorpay payments & auto-verified ${data.newlyVerifiedCount} captured payment(s).`
+            : `Synced ${data.totalFetched} live payments from Razorpay.`
+        );
+      }
+    } catch (err: unknown) {
+      if (!silent) {
+        setError(err instanceof Error ? err.message : "Failed to sync Razorpay payments.");
+      }
+    } finally {
+      setSyncingRazorpay(false);
+    }
+  }
+
+  // Auto-sync live Razorpay payments whenever Admin opens the panel
+  useEffect(() => {
+    if (!services) return;
+    void syncRazorpayNow(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [services]);
+
+  const filteredRequests = useMemo(() => {
+    return requests.filter((req) => {
+      if (statusFilter === "ALL") return true;
+      if (statusFilter === "RAZORPAY") {
+        return (req.paymentMethod || "").includes("RAZORPAY") || req.upiIdUsed === "RAZORPAY_GATEWAY";
+      }
+      return req.status === statusFilter;
+    });
+  }, [requests, statusFilter]);
 
   /** Approve/reject runs on the server (verifySubscriptionPayment): it grants the plan's credits atomically. */
   async function decide(req: PaymentRequestRow, approve: boolean, reason = "") {
@@ -212,18 +292,36 @@ export function AdminPaymentsClient() {
       {error && <div className="alert-banner error">{error}</div>}
 
       {/* Tabs */}
-      <div className="tab-header">
+      <div className="tab-header" style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          <button
+            className={`tab-btn ${activeTab === "requests" ? "active" : ""}`}
+            onClick={() => { setActiveTab("requests"); setMessage(null); setError(null); }}
+          >
+            💳 Verification Panel ({requests.length})
+          </button>
+          <button
+            className={`tab-btn ${activeTab === "razorpay" ? "active" : ""}`}
+            onClick={() => { setActiveTab("razorpay"); setMessage(null); setError(null); }}
+          >
+            ⚡ Razorpay Live Feed ({razorpayPayments.length})
+          </button>
+          <button
+            className={`tab-btn ${activeTab === "qrs" ? "active" : ""}`}
+            onClick={() => { setActiveTab("qrs"); setMessage(null); setError(null); }}
+          >
+            📱 Active QR Codes
+          </button>
+        </div>
+
         <button
-          className={`tab-btn ${activeTab === "requests" ? "active" : ""}`}
-          onClick={() => { setActiveTab("requests"); setMessage(null); setError(null); }}
+          type="button"
+          onClick={() => syncRazorpayNow(false)}
+          disabled={syncingRazorpay}
+          className="btn-save"
+          style={{ fontSize: "0.8rem", padding: "0.45rem 0.9rem" }}
         >
-          💳 Verification Panel
-        </button>
-        <button
-          className={`tab-btn ${activeTab === "qrs" ? "active" : ""}`}
-          onClick={() => { setActiveTab("qrs"); setMessage(null); setError(null); }}
-        >
-          📱 Active QR Codes
+          {syncingRazorpay ? "Syncing Razorpay..." : "🔄 Sync Razorpay"}
         </button>
       </div>
 
@@ -231,11 +329,34 @@ export function AdminPaymentsClient() {
       <div className="tab-body">
         {activeTab === "requests" && (
           <section className="admin-section">
-            <h2 className="admin-section-title">Pending Payment Submissions</h2>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", marginBottom: "0.75rem" }}>
+              <h2 className="admin-section-title" style={{ margin: 0 }}>All Payment Submissions & Razorpay Records</h2>
+              <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                {(["ALL", "RAZORPAY", "VERIFIED", "PENDING", "REJECTED"] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setStatusFilter(f)}
+                    style={{
+                      padding: "0.3rem 0.7rem",
+                      borderRadius: "9999px",
+                      fontSize: "0.75rem",
+                      fontWeight: 600,
+                      border: "1px solid #d1d5db",
+                      cursor: "pointer",
+                      background: statusFilter === f ? "#7c3aed" : "#fff",
+                      color: statusFilter === f ? "#fff" : "#374151"
+                    }}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+            </div>
             {loadingRequests ? (
               <p>Loading transaction requests...</p>
-            ) : requests.length === 0 ? (
-              <p className="no-records">No payment requests submitted yet.</p>
+            ) : filteredRequests.length === 0 ? (
+              <p className="no-records">No matching payment records found.</p>
             ) : (
               <table className="admin-table">
                 <thead>
@@ -243,14 +364,14 @@ export function AdminPaymentsClient() {
                     <th>Employer</th>
                     <th>Plan</th>
                     <th>Amount</th>
-                    <th>UTR Number</th>
+                    <th>UTR / Payment ID</th>
                     <th>Status</th>
                     <th>Screenshot</th>
                     <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {requests.map((req) => (
+                  {filteredRequests.map((req) => (
                     <tr key={req.id}>
                       <td>
                         <div style={{ fontWeight: 600, fontSize: "0.95rem" }}>
@@ -270,7 +391,7 @@ export function AdminPaymentsClient() {
                       </td>
                       <td>
                         <span style={{ fontWeight: 600, textTransform: "capitalize" }}>
-                          {req.planId.replace(/_/g, " ")}
+                          {formatPlanLabel(req.planId)}
                         </span>
                       </td>
                       <td>
@@ -345,6 +466,90 @@ export function AdminPaymentsClient() {
                                 <div className="reject-reason">Reason: {req.rejectionReason || "None"}</div>
                               </div>
                             )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
+
+        {activeTab === "razorpay" && (
+          <section className="admin-section">
+            <h2 className="admin-section-title">Razorpay Live Gateway Transactions</h2>
+            {syncingRazorpay && razorpayPayments.length === 0 ? (
+              <p>Fetching live transactions from Razorpay...</p>
+            ) : razorpayPayments.length === 0 ? (
+              <p className="no-records">No Razorpay transactions loaded yet. Click &quot;Sync Razorpay&quot; above.</p>
+            ) : (
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Customer / Employer</th>
+                    <th>Payment / Order ID</th>
+                    <th>Plan / Description</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Gateway Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {razorpayPayments.map((rzp) => (
+                    <tr key={rzp.id}>
+                      <td>
+                        <div style={{ fontWeight: 600, fontSize: "0.95rem" }}>
+                          {rzp.employerName || "Employer"}
+                        </div>
+                        {(rzp.employerPhone || rzp.contact) && (
+                          <div style={{ fontSize: "0.85rem", color: "#2563eb", fontWeight: 500 }}>
+                            📞 <a href={"tel:" + (rzp.employerPhone || rzp.contact)}>{rzp.employerPhone || rzp.contact}</a>
+                          </div>
+                        )}
+                        {rzp.uid && (
+                          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                            <code>{rzp.uid}</code>
+                          </div>
+                        )}
+                        <div style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
+                          {rzp.createdAtMs ? new Date(rzp.createdAtMs).toLocaleString() : ""}
+                        </div>
+                      </td>
+                      <td>
+                        <div><code className="utr-code">{rzp.id}</code></div>
+                        {rzp.orderId && (
+                          <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: 2 }}>
+                            {rzp.orderId}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600, textTransform: "capitalize" }}>
+                          {formatPlanLabel(rzp.planId)}
+                        </div>
+                        {rzp.description && (
+                          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>{rzp.description}</div>
+                        )}
+                      </td>
+                      <td>
+                        <span style={{ fontWeight: 700, fontSize: "1.05rem", color: "#0f172a" }}>
+                          ₹{(rzp.amountPaise / 100).toLocaleString("en-IN")}
+                        </span>
+                      </td>
+                      <td>
+                        <span style={{ textTransform: "uppercase", fontSize: "0.8rem", fontWeight: 600 }}>
+                          {rzp.method || "RAZORPAY"}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`status-badge ${rzp.status === "captured" ? "verified" : rzp.status === "failed" ? "rejected" : "pending"}`}>
+                          {rzp.status}
+                        </span>
+                        {rzp.errorDescription && (
+                          <div style={{ fontSize: "0.72rem", color: "#b91c1c", marginTop: 4 }}>
+                            {rzp.errorDescription}
                           </div>
                         )}
                       </td>

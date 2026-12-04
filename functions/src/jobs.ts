@@ -206,7 +206,7 @@ function chargeForPost(
   }
   fail(
     "resource-exhausted",
-    "Free job posting is disabled. Choose any custom amount (from ₹1+) to publish your job and spotlight your business on Employer Home."
+    "Free job posting is disabled. Pay any custom amount (₹1+) for 1 single job post (Instant or Normal, not a monthly plan)."
   );
 }
 
