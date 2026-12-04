@@ -95,6 +95,8 @@ fun InAppAnnouncementBanner(
                 ) {
                     if (current.actionRoute.contains("hungr", ignoreCase = true)) {
                         Text(text = "🥞", fontSize = 18.sp)
+                    } else if (current.actionRoute.contains("spin", ignoreCase = true) || current.title.contains("spin", ignoreCase = true)) {
+                        Text(text = "🎡", fontSize = 18.sp)
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.Notifications,

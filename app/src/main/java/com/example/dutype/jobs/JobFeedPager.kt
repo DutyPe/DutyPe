@@ -81,9 +81,9 @@ class JobFeedPager internal constructor(
         FeedSection.BANDS.filter { it.maxKm!! <= cap }.ifEmpty { listOf(FeedSection.KM_5) }
     }
     private val stages: List<FeedSection> = when {
-        !hasLocation -> listOf(FeedSection.STATE)
+        !hasLocation -> listOf(FeedSection.STATE, FeedSection.ANYWHERE)
         query.maxRadiusKm != null -> bands
-        else -> bands + listOf(FeedSection.DISTRICT, FeedSection.STATE)
+        else -> bands + listOf(FeedSection.DISTRICT, FeedSection.STATE, FeedSection.ANYWHERE)
     }
     private var stageIndex = -1
     private var section: FeedSection? = null
@@ -184,8 +184,8 @@ class JobFeedPager internal constructor(
             if (!seen.add(doc.id)) return@forEach
             val job = doc.data?.toJobListingSummary(doc.id) ?: return@forEach
             if (job.expiresAt in 1 until now || !query.matches(job)) return@forEach
-            // Strict filter: outside-state jobs should never show in the worker feed
-            if (job.state.isNotBlank() && !job.state.equals(userState, ignoreCase = true)) {
+            // Apply state filter only for state/district stages; ANYWHERE acts as guaranteed global fallback.
+            if (current != FeedSection.ANYWHERE && job.state.isNotBlank() && !statesMatch(job.state, userState)) {
                 return@forEach
             }
             if (query.keyword != null && (
@@ -209,6 +209,24 @@ class JobFeedPager internal constructor(
         query.category?.let { q = q.whereEqualTo(Jobs.CATEGORY, it) }
         if (query.urgentOnly) q = q.whereEqualTo(Jobs.URGENCY, Values.Urgency.HIGH)
         return q
+    }
+
+    private fun statesMatch(a: String, b: String): Boolean {
+        val normA = when (a.trim().lowercase()) {
+            "ts" -> "telangana"
+            "ap" -> "andhra pradesh"
+            "up" -> "uttar pradesh"
+            "mp" -> "madhya pradesh"
+            else -> a.trim().lowercase()
+        }
+        val normB = when (b.trim().lowercase()) {
+            "ts" -> "telangana"
+            "ap" -> "andhra pradesh"
+            "up" -> "uttar pradesh"
+            "mp" -> "madhya pradesh"
+            else -> b.trim().lowercase()
+        }
+        return normA == normB || normA.contains(normB) || normB.contains(normA)
     }
 
     private companion object {

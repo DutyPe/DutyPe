@@ -197,12 +197,29 @@ class WorkerHomeViewModel @Inject constructor(
         val notApplied = { id: String -> id !in applicationStateManager.appliedJobIds.value }
 
         loadJob = viewModelScope.launch {
-            jobRepository.pager(lat, lng, JobQuery(matches = { notApplied(it.id) }))
-                .nextPage(HOME_PAGE_SIZE)
-                .onSuccess { page ->
+            runCatching {
+                val pager = jobRepository.pager(lat, lng, JobQuery(matches = { notApplied(it.id) && it.isOpen() }))
+                val collected = mutableListOf<com.example.dutype.models.JobListingSummary>()
+                var attempts = 0
+                var hasMore = true
+                while (collected.size < HOME_PAGE_SIZE && hasMore && attempts < 8) {
+                    val page = pager.nextPage(HOME_PAGE_SIZE).getOrThrow()
+                    collected.addAll(page.jobs)
+                    hasMore = page.hasMore
+                    attempts++
+                }
+                if (collected.isEmpty() && lat != null && lng != null) {
+                    val fallbackPage = jobRepository.pager(null, null, JobQuery(matches = { notApplied(it.id) && it.isOpen() }))
+                        .nextPage(HOME_PAGE_SIZE)
+                        .getOrThrow()
+                    collected.addAll(fallbackPage.jobs)
+                }
+                collected.distinctBy { it.id }
+            }
+                .onSuccess { jobs ->
                     lastLoadAtMs = System.currentTimeMillis()
                     _uiState.update {
-                        it.copy(jobs = page.jobs.map { job -> job.toJobListing() }, isLoading = false, isRefreshing = false)
+                        it.copy(jobs = jobs.map { job -> job.toJobListing() }, isLoading = false, isRefreshing = false)
                     }
                 }
                 .onFailure { error ->

@@ -19,6 +19,7 @@ export default function JobsHubPage() {
     <SiteShell>
       <div className="jobs-directory-page">
         <AppConversionCard
+          asHeading="h1"
           title="See live jobs near you on the DutyPe app"
           subtitle="Nearest jobs first, urgent jobs that ring on your phone, and one-tap apply or call. Free for workers."
         />

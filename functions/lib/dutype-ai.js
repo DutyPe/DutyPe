@@ -30,21 +30,19 @@ const LANG_NAME = { en: "simple English", te: "simple Telugu (Telugu script)", h
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const URGENT_WINDOWS = ["right_now", "within_1_hour", "today", "tomorrow"];
-/** Same limits as jobs.ts / instant.ts (free posts per day, free urgent posts in total). */
-const FREE_JOB_POSTS_PER_DAY = 3;
-const FREE_URGENT_POSTS = 3;
+/** Same lifetime free limits as jobs.ts / instant.ts (1 free job post, 1 free urgent post). */
+const LIFETIME_FREE_JOB_POSTS = 1;
+const FREE_URGENT_POSTS = 1;
 const ms = (v) => { var _a, _b; return (_b = (_a = v === null || v === void 0 ? void 0 : v.toMillis) === null || _a === void 0 ? void 0 : _a.call(v)) !== null && _b !== void 0 ? _b : 0; };
 /** The employer's own data, compact (about 130 document reads). */
 async function employerFacts(uid) {
     const S = schema_1.EmployerProfiles.Subscription;
     const nowMs = Date.now();
-    const day = new Date(nowMs + IST_OFFSET_MS).toISOString().slice(0, 10);
-    const [profile, jobsSnap, appsSnap, urgentSnap, quota] = await Promise.all([
+    const [profile, jobsSnap, appsSnap, urgentSnap] = await Promise.all([
         db.collection(schema_1.EmployerProfiles.COLLECTION).doc(uid).get(),
         db.collection(schema_1.Jobs.COLLECTION).where(schema_1.Jobs.EMPLOYER_ID, "==", uid).orderBy(schema_1.Jobs.CREATED_AT, "desc").limit(20).get(),
         db.collection(schema_1.Applications.COLLECTION).where(schema_1.Applications.EMPLOYER_ID, "==", uid).orderBy(schema_1.Applications.CREATED_AT, "desc").limit(100).get(),
         db.collection(schema_1.InstantRequests.COLLECTION).where(schema_1.InstantRequests.EMPLOYER_ID, "==", uid).orderBy(schema_1.InstantRequests.CREATED_AT, "desc").limit(10).get(),
-        db.collection(schema_1.Idempotency.COLLECTION).doc(`postQuota_${uid}_${day}`).get(),
     ]);
     const now = Date.now();
     const todayStart = Math.floor((now + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS;
@@ -75,7 +73,7 @@ async function employerFacts(uid) {
             planId: String(sub[S.PLAN_ID] || "NONE"),
             active,
             expiresInDays: active && expiresAt ? Math.max(0, Math.ceil((expiresAt - nowMs) / DAY_MS)) : null,
-            freeJobPostsLeftToday: Math.max(0, FREE_JOB_POSTS_PER_DAY - Number(quota.get(schema_1.Idempotency.RESULT) || 0)),
+            freeJobPostsLeftToday: Math.max(0, LIFETIME_FREE_JOB_POSTS - Number(profile.get(schema_1.EmployerProfiles.FREE_JOB_POSTS_USED) || 0)) + Number(profile.get("grantedFreeJobPosts") || 0),
             freeUrgentPostsLeft: Math.max(0, FREE_URGENT_POSTS - Number(profile.get(schema_1.EmployerProfiles.FREE_URGENT_POSTS_USED) || 0)),
             referralFreePosts: (0, referral_posts_1.referralPostsLeft)(profile.data(), nowMs),
         },

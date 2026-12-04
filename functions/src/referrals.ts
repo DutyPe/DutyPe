@@ -831,3 +831,10 @@ export const expirePendingReferrals = functions
     await batch.commit();
     return null;
   });
+
+// ───────────────────────────── Spin & Win (Fun-Only Mode) ─────────────────────────────
+
+export const claimSpinReward = onCallSecured({ enforceAppCheck: false }, async () => {
+  // Spin & Win is strictly for fun/entertainment only; real-money wallet payouts are disabled.
+  return { ok: true, creditedPaise: 0, balancePaise: 0, spinsToday: 0, funOnly: true };
+});

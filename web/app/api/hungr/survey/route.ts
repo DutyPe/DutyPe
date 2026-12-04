@@ -1,40 +1,48 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 import { getFirebaseAdminDb } from "@/lib/firebase/admin-server";
+import { checkIpRateLimit, RateLimitTiers } from "@/lib/security/admin-rate-limiter";
 
 export const runtime = "nodejs";
 
 function sanitizePhone(raw: unknown): string {
-  const digits = String(raw ?? "").replace(/\D/g, "");
-  if (!digits) return "";
-  if (digits.length === 10) return `+91${digits}`;
-  if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`;
-  if (digits.startsWith("0") && digits.length === 11) return `+91${digits.slice(1)}`;
-  return `+${digits}`;
+  let digits = String(raw ?? "").replace(/\D/g, "");
+  if (digits.startsWith("0") && digits.length === 11) digits = digits.slice(1);
+  if (digits.startsWith("91") && digits.length === 12) digits = digits.slice(2);
+  if (!/^[6-9]\d{9}$/.test(digits)) return "";
+  return `+91${digits}`;
 }
 
 export async function POST(request: NextRequest) {
+  const rateLimit = checkIpRateLimit(request, RateLimitTiers.AUTH_SESSION);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Please wait ${rateLimit.resetSeconds}s.` },
+      { status: 429, headers: { "Retry-After": String(rateLimit.resetSeconds) } }
+    );
+  }
+
   try {
     const body = (await request.json()) as Record<string, unknown>;
 
-    const name = String(body.name ?? "").trim();
+    const name = String(body.name ?? "").trim().slice(0, 80);
     const rawPhone = String(body.phone ?? "").trim();
     const phone = sanitizePhone(rawPhone);
 
-    if (!phone || phone.length < 12) {
-      return NextResponse.json({ error: "Please provide a valid 10-digit WhatsApp phone number." }, { status: 400 });
+    if (!phone) {
+      return NextResponse.json({ error: "Please provide a valid 10-digit Indian mobile number." }, { status: 400 });
     }
 
-    const city = String(body.city ?? "Khammam").trim() || "Khammam";
-    const area = String(body.area ?? "").trim();
-    const apartmentName = String(body.apartmentName ?? "").trim();
-    const eatingFrequency = String(body.eatingFrequency ?? "DAILY").trim();
+    const city = (String(body.city ?? "Khammam").trim() || "Khammam").slice(0, 60);
+    const area = String(body.area ?? "").trim().slice(0, 120);
+    const apartmentName = String(body.apartmentName ?? "").trim().slice(0, 120);
+    const eatingFrequency = String(body.eatingFrequency ?? "DAILY").trim().slice(0, 32);
     const willingToPreOrder = body.willingToPreOrder !== false;
     const preferredCategories = Array.isArray(body.preferredCategories)
-      ? body.preferredCategories.map(String).filter(Boolean)
+      ? body.preferredCategories.map(String).filter(Boolean).slice(0, 10)
       : [];
-    const comments = String(body.comments ?? "").trim();
-    const source = String(body.source ?? "WEB_WAITLIST").trim();
+    const comments = String(body.comments ?? "").trim().slice(0, 500);
+    const source = String(body.source ?? "WEB_WAITLIST").trim().slice(0, 40);
 
     const forwardedFor = request.headers.get("x-forwarded-for") || "";
     const ip = forwardedFor.split(",")[0]?.trim() || request.headers.get("cf-connecting-ip") || "unknown";

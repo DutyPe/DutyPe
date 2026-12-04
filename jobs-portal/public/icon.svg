@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- Pure Black Background matching native app launcher icon -->
+  <rect width="512" height="512" rx="108" fill="#000000" />
+
+  <!-- Clean, bold, crisp white DutyPe brand text -->
+  <text
+    x="256"
+    y="288"
+    text-anchor="middle"
+    fill="#FFFFFF"
+    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    font-weight="800"
+    font-size="118"
+    letter-spacing="-3"
+  >DutyPe</text>
+</svg>

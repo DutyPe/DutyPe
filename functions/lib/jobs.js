@@ -168,14 +168,7 @@ function chargeForPost(tx, employer, quota, nowMs, config) {
         });
         return "free";
     }
-    const freeUsed = Number(employer.data[schema_1.EmployerProfiles.FREE_JOB_POSTS_USED] || 0);
-    if (freeUsed < 1) {
-        tx.update(employer.ref, {
-            [schema_1.EmployerProfiles.FREE_JOB_POSTS_USED]: FieldValue.increment(1),
-        });
-        return "free";
-    }
-    (0, input_1.fail)("resource-exhausted", "Your 1 free job post has been used. Please subscribe to an Employer Plan (from just ₹19) to post more jobs & contact workers.");
+    (0, input_1.fail)("resource-exhausted", "Free job posting is disabled. Choose any custom amount (from ₹1+) to publish your job and spotlight your business on Employer Home.");
 }
 /** The employer's posts since midnight IST — for the duplicate check. */
 async function postsToday(uid, nowMs) {

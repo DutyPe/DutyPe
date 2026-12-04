@@ -8,6 +8,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const canonicalRoutes = [
     "",
     "/jobs",
+    "/govtjobsalerts",
+    "/jobalerts",
     ...getKnownLegacySlugs().map((slug) => `/${slug}`)
   ];
 

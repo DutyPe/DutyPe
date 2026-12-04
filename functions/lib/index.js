@@ -45,4 +45,5 @@ Object.defineProperty(exports, "submitFieldLead", { enumerable: true, get: funct
 __exportStar(require("./whatsapp-webhook"), exports);
 __exportStar(require("./aadhaar-vault"), exports);
 __exportStar(require("./razorpay"), exports);
+__exportStar(require("./job-portals-scraper"), exports);
 //# sourceMappingURL=index.js.map

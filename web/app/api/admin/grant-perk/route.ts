@@ -74,6 +74,7 @@ export async function POST(request: NextRequest) {
 
         // Notify user via in-app notification document
         await db.collection("notifications").add({
+          recipientId: userId,
           userId,
           title: "🎁 Bonus Credited!",
           body: `₹${amountRupees} has been credited to your DutyPe wallet: ${reason}`,
@@ -109,6 +110,7 @@ export async function POST(request: NextRequest) {
         });
 
         await db.collection("notifications").add({
+          recipientId: userId,
           userId,
           title: "🎉 Free Job Posts Granted!",
           body: `You received ${count} free job posting credits from DutyPe Support: ${reason}`,
@@ -151,6 +153,7 @@ export async function POST(request: NextRequest) {
         }
 
         await db.collection("notifications").add({
+          recipientId: userId,
           userId,
           title: "🔓 Worker Contact Unlocked!",
           body: workerId
@@ -188,6 +191,7 @@ export async function POST(request: NextRequest) {
         );
 
         await db.collection("notifications").add({
+          recipientId: userId,
           userId,
           title: enabled ? "✨ Free Platform Booking Activated!" : "Platform Booking Fee Restored",
           body: enabled

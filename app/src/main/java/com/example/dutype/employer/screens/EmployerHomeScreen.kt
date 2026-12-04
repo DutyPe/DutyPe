@@ -1576,9 +1576,10 @@ fun DashboardContent(
                 // Promotional Carousel with live announcements & brand showcases
                 item(key = "employer_promo_carousel") {
                     val dynamicPromoSlides = remember(announcements, showcases) {
-                        val announcementSlides = announcements.map { com.example.dutype.components.announcementToSlide(it) }
-                        val showcaseSlides = showcases.map { com.example.dutype.components.showcaseToSlide(it) }
-                        announcementSlides + showcaseSlides
+                        val announcementSlides = announcements.filter { it.isActive }.map { com.example.dutype.components.announcementToSlide(it) }
+                        val showcaseSlides = showcases.filter { it.active }.map { com.example.dutype.components.showcaseToSlide(it) }
+                        val spinAndWinSlide = com.example.dutype.components.getSpinAndWinSlide()
+                        (listOf(spinAndWinSlide) + announcementSlides + showcaseSlides).distinctBy { it.targetKey.ifBlank { it.headline } }
                     }
                     if (dynamicPromoSlides.isNotEmpty()) {
                         Box(modifier = Modifier.cascadeEnter(index = 0)) {
@@ -1589,6 +1590,7 @@ fun DashboardContent(
                                     val trimmed = target.trim()
                                     when {
                                         trimmed.startsWith("showcase") -> DeepLinkHandler.handleAnnouncementAction(trimmed, navController, context)
+                                        trimmed == "spin_and_win" || trimmed == "spin" -> navController.navigate(Routes.SPIN_AND_WIN)
                                         trimmed == "post_job" -> navController.navigate(Routes.EMPLOYER_POST_JOB)
                                         trimmed == "urgent_need" -> navController.navigate(Routes.EMPLOYER_POST_URGENT_NEED)
                                         trimmed == "refer_earn" -> navController.navigate(Routes.EMPLOYER_REFER_EARN)
@@ -1601,8 +1603,15 @@ fun DashboardContent(
                     }
                 }
 
+                // Top Featured Employers & Shops Leaderboard Marquee (directly after announcement carousel)
+                item(key = "employer_supporters_ticker") {
+                    EmployerSupportersLeaderboardTicker(
+                        onPayToFeatureClick = { navController.navigate(Routes.EMPLOYER_SUBSCRIPTION) },
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                }
 
-                // 48-Hour Free Trial Countdown Timer Card (Strict Free Tier)
+                // Paid Spotlight & Plans Card (No Free Posting)
                 item(key = "employer_trial_countdown") {
                     val trialExp = employerProfile?.effectiveTrialExpiresAt ?: 0L
                     val freeUsed = employerProfile?.freeJobPostsUsed ?: 0

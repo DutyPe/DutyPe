@@ -129,15 +129,21 @@
 -keepclassmembers class androidx.datastore.preferences.protobuf.** { *; }
 -dontwarn androidx.datastore.preferences.protobuf.**
 
-# Keep Protobuf GeneratedMessageLite and its dynamically invoked methods
+# Keep Protobuf GeneratedMessageLite and its dynamically invoked methods (R8 Full Mode safe)
 -keep class androidx.datastore.preferences.protobuf.GeneratedMessageLite {
-    *** dynamicMethod(***);
+    *;
 }
+-keep enum androidx.datastore.preferences.protobuf.GeneratedMessageLite$MethodToInvoke { *; }
 -keep class * extends androidx.datastore.preferences.protobuf.GeneratedMessageLite {
-    <init>(...);
-    protected java.lang.Object dynamicMethod(androidx.datastore.preferences.protobuf.GeneratedMessageLite$MethodToInvoke, java.lang.Object, java.lang.Object);
+    *;
 }
--keep class androidx.datastore.preferences.PreferencesProto** { *; }
+-keepclassmembers class * extends androidx.datastore.preferences.protobuf.GeneratedMessageLite {
+    <fields>;
+    <init>(...);
+    *** dynamicMethod(...);
+}
+-keep class androidx.datastore.preferences.PreferencesProto { *; }
+-keep class androidx.datastore.preferences.PreferencesProto$* { *; }
 -keep class androidx.datastore.preferences.** { *; }
 
 -keep class com.google.protobuf.** { *; }

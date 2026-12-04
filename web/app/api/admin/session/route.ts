@@ -44,6 +44,12 @@ export async function POST(request: NextRequest) {
   }
 
   if (!isFirebaseAdminConfigured()) {
+    if (process.env.NODE_ENV === "production") {
+      return NextResponse.json(
+        { error: "Admin session service is not configured on the server." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ ok: true, mode: "client-only" });
   }
 

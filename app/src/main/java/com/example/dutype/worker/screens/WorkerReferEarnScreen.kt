@@ -1447,7 +1447,7 @@ fun SpinAndWinReferralPromoCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Spin & Win Cash!",
+                        text = "Spin & Win Fun!",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = Color(0xFF14532D)
@@ -1457,7 +1457,7 @@ fun SpinAndWinReferralPromoCard(
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
-                            text = "NEW",
+                            text = "FUN",
                             color = Color.White,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Black,
@@ -1467,7 +1467,7 @@ fun SpinAndWinReferralPromoCard(
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "Win up to ₹100 extra! Watch quick sponsor videos to unlock daily spins.",
+                    text = "Spin the lucky wheel for fun! Watch a quick video to unlock spins & collect Fun Coins.",
                     fontSize = 12.sp,
                     color = Color(0xFF166534),
                     lineHeight = 16.sp

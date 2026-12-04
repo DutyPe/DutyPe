@@ -175,11 +175,13 @@ class SubscriptionRepository @Inject constructor(
     suspend fun createRazorpayOrder(
         planId: String? = null,
         type: String = "SUBSCRIPTION",
-        amountRupees: Int? = null
+        amountRupees: Int? = null,
+        shopName: String? = null
     ): Result<RazorpayOrderResult> = runCatching {
         val payload = mutableMapOf<String, Any?>("type" to type)
         if (planId != null) payload["planId"] = planId
         if (amountRupees != null) payload["amountRupees"] = amountRupees
+        if (!shopName.isNullOrBlank()) payload["shopName"] = shopName.trim()
 
         @Suppress("UNCHECKED_CAST")
         val res = functions.getHttpsCallable("createRazorpayOrder")

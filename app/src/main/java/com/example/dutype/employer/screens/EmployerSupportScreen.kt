@@ -78,7 +78,6 @@ private val SupportMuted = Color(0xFF64748B)
 private val SupportHint = Color(0xFF94A3B8)
 private val SupportWhatsApp = Color(0xFF25D366)
 
-private const val SUPPORT_PHONE = "+918019151847"
 private const val SUPPORT_EMAIL = "support@dutype.in"
 
 private data class SupportItem(
@@ -141,8 +140,7 @@ fun EmployerSupportScreen(
             SupportSearchBar(query = searchQuery, onQueryChange = { searchQuery = it })
             Spacer(modifier = Modifier.height(16.dp))
             SupportHeroCard(
-                onWhatsApp = { openSupportWhatsApp(context) },
-                onCall = { openSupportDialer(context) }
+                onWhatsApp = { openSupportWhatsApp(context) }
             )
             if (filteredGuides.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -189,10 +187,6 @@ private fun openSupportWhatsApp(context: Context) {
     val msg = context.getString(R.string.whatsapp_employer_message)
     val url = "https://wa.me/918019151847?text=" + java.net.URLEncoder.encode(msg, "UTF-8")
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-}
-
-private fun openSupportDialer(context: Context) {
-    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$SUPPORT_PHONE")))
 }
 
 private fun openSupportEmail(context: Context) {
@@ -273,8 +267,7 @@ private fun SupportSearchBar(
 
 @Composable
 private fun SupportHeroCard(
-    onWhatsApp: () -> Unit,
-    onCall: () -> Unit
+    onWhatsApp: () -> Unit
 ) {
     val shape = RoundedCornerShape(20.dp)
     Column(
@@ -311,64 +304,37 @@ private fun SupportHeroCard(
             color = SupportMuted.fg()
         )
         Spacer(modifier = Modifier.height(20.dp))
-        SupportHeroButtons(onWhatsApp = onWhatsApp, onCall = onCall)
+        SupportHeroButtons(onWhatsApp = onWhatsApp)
     }
 }
 
 @Composable
 private fun SupportHeroButtons(
-    onWhatsApp: () -> Unit,
-    onCall: () -> Unit
+    onWhatsApp: () -> Unit
 ) {
     val noElevation = ButtonDefaults.buttonElevation(
         defaultElevation = 0.dp,
         pressedElevation = 0.dp
     )
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    Button(
+        onClick = onWhatsApp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp),
+        shape = RoundedCornerShape(28.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = SupportWhatsApp.bg(),
+            contentColor = Color.White
+        ),
+        elevation = noElevation,
+        contentPadding = PaddingValues(horizontal = 16.dp)
     ) {
-        Button(
-            onClick = onWhatsApp,
-            modifier = Modifier
-                .weight(1f)
-                .height(56.dp),
-            shape = RoundedCornerShape(28.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = SupportWhatsApp.bg(),
-                contentColor = Color.White
-            ),
-            elevation = noElevation,
-            contentPadding = PaddingValues(horizontal = 8.dp)
-        ) {
-            SupportButtonContent(
-                icon = Icons.Default.ChatBubble,
-                label = stringResource(R.string.employer_support_whatsapp),
-                color = Color.White,
-                weight = FontWeight.Bold
-            )
-        }
-        OutlinedButton(
-            onClick = onCall,
-            modifier = Modifier
-                .weight(1f)
-                .height(56.dp),
-            shape = RoundedCornerShape(28.dp),
-            border = BorderStroke(1.5.dp, SupportInk.bd()),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = Color.Transparent,
-                contentColor = SupportInk.fg()
-            ),
-            elevation = noElevation,
-            contentPadding = PaddingValues(horizontal = 8.dp)
-        ) {
-            SupportButtonContent(
-                icon = Icons.Default.Phone,
-                label = stringResource(R.string.contact_helpline_title),
-                color = SupportInk.fg(),
-                weight = FontWeight.SemiBold
-            )
-        }
+        SupportButtonContent(
+            icon = Icons.Default.ChatBubble,
+            label = stringResource(R.string.employer_support_whatsapp),
+            color = Color.White,
+            weight = FontWeight.Bold
+        )
     }
 }
 

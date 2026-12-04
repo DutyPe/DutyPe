@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | DutyPe",
-  description: "Official Privacy Policy for DutyPe - Hyperlocal Job Marketplace & Home Services Platform.",
+  title: "Privacy Policy",
+  description: "Official Privacy Policy for DutyPe - India's Hyperlocal Job Marketplace.",
   alternates: {
     canonical: "/privacy"
   }

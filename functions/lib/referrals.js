@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.expirePendingReferrals = exports.getReferralLeaderboard = exports.settleWithdrawal = exports.requestWithdrawal = exports.applyReferralCode = exports.refreshReferralCode = exports.ensureWalletCallable = exports.ledgerRef = exports.walletRef = void 0;
+exports.claimSpinReward = exports.expirePendingReferrals = exports.getReferralLeaderboard = exports.settleWithdrawal = exports.requestWithdrawal = exports.applyReferralCode = exports.refreshReferralCode = exports.ensureWalletCallable = exports.ledgerRef = exports.walletRef = void 0;
 exports.readWallet = readWallet;
 exports.postEntry = postEntry;
 exports.ensureWallet = ensureWallet;
@@ -765,5 +765,10 @@ exports.expirePendingReferrals = functions
     snap.docs.forEach((d) => batch.update(d.ref, { [schema_1.Referrals.STATUS]: schema_1.Values.ReferralStatus.EXPIRED }));
     await batch.commit();
     return null;
+});
+// ───────────────────────────── Spin & Win (Fun-Only Mode) ─────────────────────────────
+exports.claimSpinReward = (0, secure_callable_1.onCallSecured)({ enforceAppCheck: false }, async () => {
+    // Spin & Win is strictly for fun/entertainment only; real-money wallet payouts are disabled.
+    return { ok: true, creditedPaise: 0, balancePaise: 0, spinsToday: 0, funOnly: true };
 });
 //# sourceMappingURL=referrals.js.map

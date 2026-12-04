@@ -199,10 +199,7 @@ private fun handlePromoNavigation(context: Context, navController: NavHostContro
                 "jobs", "browse_jobs" -> Routes.WORKER_ALL_JOBS
                 "post_job", "post-job" -> Routes.EMPLOYER_POST_JOB
                 "partner", "partner-apply" -> Routes.WORKER_REFER_EARN
-                "hungr", "hungr-survey" -> {
-                    com.example.dutype.announcements.AnnouncementManager.openHungrSurvey()
-                    return
-                }
+                "hungr", "hungr-survey" -> Routes.promoShowcaseRoute("hungr")
                 else -> target
             }
             navController.navigate(resolvedRoute)

@@ -2,7 +2,7 @@
  * Instant help — urgent same-day needs. The only writers of instant_requests and their
  * responses/{workerId} subcollection.
  *
- *   postInstantRequest        employer posts a need (3 free, then instant/normal credits; campaign = free)
+ *   postInstantRequest        employer posts a need (1 lifetime free post, then instant/normal credits)
  *   respondInstantRequest     worker says "I can come" / records a call (one response per worker)
  *   setInstantResponseStatus  employer accepts / rejects / completes / marks no-show
  *   setInstantRequestStatus   employer marks the need filled or cancels it (refund if nobody was selected)
@@ -31,7 +31,7 @@ const R = InstantRequests.Responses;
 const ST = Values.InstantStatus;
 const RS = Values.InstantResponseStatus;
 const HOUR_MS = 60 * 60 * 1000;
-const FREE_URGENT_POSTS = 3;
+const FREE_URGENT_POSTS = 1;
 const MAX_RADIUS_KM = 10;
 const MAX_SCHEDULE_MS = 48 * HOUR_MS;
 const DELETE_WINDOW_MS = 30 * 60 * 1000;
@@ -104,15 +104,9 @@ export const postInstantRequest = onCallSecured({}, async (raw: unknown, context
     const subExpires = millis(sub[S.EXPIRES_AT]);
     const active = sub[S.STATUS] === "ACTIVE" && (subExpires === 0 || subExpires > nowMs);
     const credits = obj(sub[S.CREDITS]);
-    const freeUsed = Number(employer.get(EmployerProfiles.FREE_URGENT_POSTS_USED) || 0);
     let paid: Charge;
 
-
-    const FREE_URGENT_POSTS = 1;
-    if (freeUsed < FREE_URGENT_POSTS) {
-      paid = "free";
-      tx.update(employerRef, EmployerProfiles.FREE_URGENT_POSTS_USED, FieldValue.increment(1));
-    } else if (referralPostsLeft(employer.data(), nowMs) > 0) {
+    if (referralPostsLeft(employer.data(), nowMs) > 0) {
       paid = "referral";
       useReferralPost(tx, employerRef);
     } else if (active && Number(credits[S.CREDITS_INSTANT] || 0) > 0) {
@@ -122,7 +116,7 @@ export const postInstantRequest = onCallSecured({}, async (raw: unknown, context
       paid = "normal";
       tx.update(employerRef, `${EmployerProfiles.SUBSCRIPTION}.${S.CREDITS}.${S.CREDITS_NORMAL}`, FieldValue.increment(-1));
     } else {
-      fail("resource-exhausted", "You have used your 1 free urgent post. Please subscribe to an Employer Plan (from just ₹19) to post more.");
+      fail("resource-exhausted", "Free urgent posting is disabled. Pay any custom amount (₹1+) to broadcast this Urgent Need and feature your business.");
     }
 
     tx.create(ref, {

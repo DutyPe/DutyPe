@@ -662,16 +662,16 @@ exports.NOTIFICATION_TEMPLATES = {
     },
     SE_SPIN_WIN_REWARD: {
         en: {
-            title: "🎰 Your Daily Spin is waiting!",
-            body: "Spin the wheel today to win instant wallet cash and exciting bonus rewards!",
+            title: "🎰 Your Daily Fun Spin is waiting!",
+            body: "Spin the wheel today for fun and collect virtual DutyPe Fun Coins!",
         },
         te: {
-            title: "🎰 మీ రోజువారీ స్పిన్ సిద్ధంగా ఉంది!",
-            body: "నేడు వీల్ తిప్పి తక్షణ వాలెట్ నగదు మరియు ఆకర్షణీయమైన బహుమతులు గెలుచుకోండి!",
+            title: "🎰 మీ రోజువారీ ఫన్ స్పిన్ సిద్ధంగా ఉంది!",
+            body: "నేడు వినోదం కోసం వీల్ తిప్పండి మరియు వర్చువల్ ఫన్ కాయిన్స్ సేకరించండి!",
         },
         hi: {
-            title: "🎰 आपका डेली स्पिन तैयार है!",
-            body: "आज ही पहिया घुमाएं और सीधे वॉलेट में कैश बोनस जीतें!",
+            title: "🎰 आपका डेली फन स्पिन तैयार है!",
+            body: "आज मनोरंजन के लिए पहिया घुमाएं और वर्चुअल फन कॉइन्स पाएं!",
         },
     },
     // ── Smart Engagement: Swiggy/Zomato style Viral & Emotional Worker copy ─

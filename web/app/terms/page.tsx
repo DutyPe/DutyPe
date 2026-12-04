@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | DutyPe",
-  description: "Terms and conditions of use for DutyPe job marketplace and on-demand home services platform.",
+  title: "Terms of Service",
+  description: "Terms and conditions of use for DutyPe hyperlocal job marketplace platform.",
   alternates: {
     canonical: "/terms"
   }

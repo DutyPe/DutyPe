@@ -865,22 +865,18 @@ private class PostJobController(
             return
         }
 
-        // Subscription & Credit gating: enforce that employer has active credits or referral posts
+        // Subscription & Credit gating: paid credits or earned referral credits required (no free job posting)
         val sub = employerSubscription
         val profile = employerProfile
         val normalCredits = sub?.normalCredits ?: 0
         val referralCredits = profile?.referralPostsLeft ?: 0
         val isUnlimited = sub?.isUnlimitedCampaign == true
-        val grantedFreeJobs = profile?.grantedFreeJobPosts ?: 0
-        val freeUsed = profile?.freeJobPostsUsed ?: 0
-        val isTrialExpired = profile?.isTrialExpired == true
-        val hasFreePosts = freeUsed < 1 && !isTrialExpired
 
         val hasActiveSub = sub?.isActive == true && normalCredits > 0
-        val canPost = hasActiveSub || referralCredits > 0 || isUnlimited || grantedFreeJobs > 0 || hasFreePosts
+        val canPost = hasActiveSub || referralCredits > 0 || isUnlimited
 
         if (!canPost) {
-            Timber.w("CREDIT CHECK: Employer has no job posting credits left (freeUsed=$freeUsed)")
+            Timber.w("CREDIT CHECK: Employer has no job posting credits left")
             showNoCreditsDialog = true
             return
         }
@@ -1666,7 +1662,7 @@ private fun PostJobNoCreditsSheet(c: PostJobController) {
             )
 
             Text(
-                text = "You've used your 1 free job post. Choose an Employer Plan (from just ₹19) to post more jobs and find candidates instantly.",
+                text = "Job posting requires a paid credit. Pay ₹1, ₹10, ₹29 or any amount you choose on Employer Plans to post your job & feature your Shop/Name on Employer Home.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = EmployerColors.TextSecondary,
                 textAlign = TextAlign.Center
@@ -1748,9 +1744,6 @@ private fun PostJobSinglePageForm(
     c: PostJobController,
     scrollState: androidx.compose.foundation.ScrollState
 ) {
-    val freeUsed = c.employerProfile?.freeJobPostsUsed ?: 0
-    val freeRemaining = (1 - freeUsed).coerceAtLeast(0)
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1771,32 +1764,28 @@ private fun PostJobSinglePageForm(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    val freeUsed = c.employerProfile?.freeJobPostsUsed ?: 0
-                    val isFirstFree = freeUsed < 1
                     val normalCredits = c.employerSubscription?.normalCredits ?: 0
+                    val referralCredits = c.employerProfile?.referralPostsLeft ?: 0
+                    val totalCredits = normalCredits + referralCredits
                     Text(
-                        text = if (isFirstFree) "🎉" else if (normalCredits > 0) "⚡" else "ℹ️",
+                        text = if (totalCredits > 0) "⚡" else "⭐",
                         fontSize = 18.sp
                     )
                     Column {
                         Text(
-                            text = if (isFirstFree) {
-                                "1st Job Post 100% Free"
-                            } else if (normalCredits > 0) {
-                                "$normalCredits Job Credits Available"
+                            text = if (totalCredits > 0) {
+                                "$totalCredits Job Credits Available"
                             } else {
-                                "Employer Plans (From ₹19)"
+                                "Paid Posting · Pay Any Amount From ₹1"
                             },
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = Color(0xFF065F46)
                         )
                         Text(
-                            text = if (isFirstFree) {
-                                "Post your 1st job on DutyPe completely free of charge!"
-                            } else if (normalCredits > 0) {
+                            text = if (totalCredits > 0) {
                                 "Post your vacancy and connect with verified candidates directly"
                             } else {
-                                "Upgrade from just ₹19 to post jobs and unlock candidates"
+                                "Pay ₹1, ₹10, ₹29+ to unlock posting & feature your Shop/Name on Employer Home"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF047857)

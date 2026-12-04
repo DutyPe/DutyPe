@@ -8,12 +8,14 @@ type Props = {
   title?: string;
   subtitle?: string;
   categoryOrCity?: string;
+  asHeading?: "h1" | "h2";
 };
 
 export function AppConversionCard({
   title,
   subtitle,
-  categoryOrCity
+  categoryOrCity,
+  asHeading = "h2"
 }: Props) {
   const displayTitle =
     title ||
@@ -207,7 +209,11 @@ export function AppConversionCard({
             <span className="rating-badge">★ 4.8 Rating</span>
             <span className="kicker-badge">100% Free For Workers</span>
           </div>
-          <h2 className="card-title">{displayTitle}</h2>
+          {asHeading === "h1" ? (
+            <h1 className="card-title">{displayTitle}</h1>
+          ) : (
+            <h2 className="card-title">{displayTitle}</h2>
+          )}
           <p className="card-subtitle">{displaySubtitle}</p>
           <div className="feature-bullets">
             <span>⚡ 1-Tap Apply</span>

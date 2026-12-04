@@ -118,12 +118,18 @@ class SubscriptionViewModel @Inject constructor(
         planId: String? = null,
         type: String = "SUBSCRIPTION",
         amountRupees: Int? = null,
+        shopName: String? = null,
         onReady: (com.example.dutype.repositories.RazorpayOrderResult) -> Unit,
         onError: (String) -> Unit
     ) {
         viewModelScope.launch {
             _submitState.value = SubmitState.Loading
-            subscriptionRepository.createRazorpayOrder(planId = planId, type = type, amountRupees = amountRupees)
+            subscriptionRepository.createRazorpayOrder(
+                planId = planId,
+                type = type,
+                amountRupees = amountRupees,
+                shopName = shopName
+            )
                 .onSuccess { order ->
                     _submitState.value = SubmitState.Idle
                     onReady(order)

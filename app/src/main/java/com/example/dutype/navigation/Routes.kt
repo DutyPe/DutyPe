@@ -15,6 +15,9 @@ object Routes {
     // Worker Routes
     const val WORKER_PROFILE_DETAILS = "worker_profile_details"
     const val WORKER_ALL_JOBS = "worker_all_jobs"
+    const val WORKER_GOVT_JOBS = "worker_govt_jobs"
+    const val GOVT_JOB_DETAIL = "govt_job_detail/{jobId}"
+    fun govtJobDetailRoute(jobId: String): String = "govt_job_detail/${android.net.Uri.encode(jobId)}"
     const val WORKER_CATEGORIES = "worker_categories"
     const val WORKER_CATEGORIES_FILTERED = "worker_categories/{category}"
     const val JOB_DETAIL = "job_detail_route/{jobId}"

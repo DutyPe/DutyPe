@@ -27,3 +27,4 @@ export { submitFieldLead } from "./field-leads";
 export * from "./whatsapp-webhook";
 export * from "./aadhaar-vault";
 export * from "./razorpay";
+export * from "./job-portals-scraper";

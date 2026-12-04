@@ -1828,15 +1828,14 @@ fun EmployerTrialCountdownCard(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            val isFirstJobFree = freeJobPostsUsed < 1
-            // Top Badge Row
+            // Top Badge Row — No Free Posts; Pay-What-You-Want Spotlight From ₹1
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = if (isFirstJobFree) Color(0xFF059669) else Color(0xFF2563EB),
+                    color = Color(0xFF059669),
                     modifier = Modifier.padding(bottom = 4.dp)
                 ) {
                     Row(
@@ -1844,18 +1843,10 @@ fun EmployerTrialCountdownCard(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = if (isFirstJobFree) {
-                                when {
-                                    isTelugu -> "🎉 1వ ఉద్యోగ పోస్ట్ 100% ఉచితం"
-                                    isHindi -> "🎉 पहली नौकरी पोस्ट 100% मुफ्त"
-                                    else -> "🎉 1ST JOB POST 100% FREE"
-                                }
-                            } else {
-                                when {
-                                    isTelugu -> "⚡ ప్లాన్‌లు కేవలం ₹19 నుండి ప్రారంభం"
-                                    isHindi -> "⚡ प्लान्स केवल ₹19 से शुरू"
-                                    else -> "⚡ PLANS START AT JUST ₹19"
-                                }
+                            text = when {
+                                isTelugu -> "⭐ మీ షాప్ పేరు హోమ్‌లో చూపించండి · ₹1 నుండి"
+                                isHindi -> "⭐ होम स्क्रीन पर अपना नाम दिखाएं · ₹1 से शुरू"
+                                else -> "⭐ FEATURE YOUR SHOP · PAY FROM ₹1"
                             },
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -1869,68 +1860,44 @@ fun EmployerTrialCountdownCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = if (isFirstJobFree) {
-                    when {
-                        isTelugu -> "మీ మొదటి ఉద్యోగాన్ని ఉచితంగా పోస్ట్ చేయండి"
-                        isHindi -> "अपनी पहली नौकरी मुफ्त में पोस्ट करें"
-                        else -> "Post Your First Job for Free"
-                    }
-                } else {
-                    when {
-                        isTelugu -> "డ్యూటీపే ప్లాన్‌లతో వేగంగా నియామకం చేయండి"
-                        isHindi -> "ड्यूटीपे प्लान्स के साथ तेजी से भर्ती करें"
-                        else -> "Hire Faster with DutyPe Plans"
-                    }
+                text = when {
+                    isTelugu -> "ఉద్యోగాలు పోస్ట్ చేయండి & #1 స్థానంలో కనిపించండి"
+                    isHindi -> "जॉब पोस्ट करें और #1 स्थान पर अपना नाम दिखाएं"
+                    else -> "Post Jobs & Rank #1 on Employer Home"
                 },
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (isFirstJobFree) Color(0xFF065F46).fg() else Color(0xFF1E3A8A).fg()
+                color = Color(0xFF065F46).fg()
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = if (isFirstJobFree) {
-                    when {
-                        isTelugu -> "జీరో ఛార్జీలు, ఎలాంటి దాచిన రుసుములు లేవు. మీ ఖాళీని పోస్ట్ చేయండి మరియు స్థానిక అభ్యర్థులతో వెంటనే కనెక్ట్ అవ్వండి."
-                        isHindi -> "जीरो पोस्टिंग शुल्क, कोई छुपा शुल्क नहीं। अपनी रिक्ति पोस्ट करें और तुरंत स्थानीय उम्मीदवारों से जुड़ें।"
-                        else -> "Zero posting charges, zero hidden fees. Post your vacancy and connect with verified local candidates instantly."
-                    }
-                } else {
-                    when {
-                        isTelugu -> "మీ 1 ఉచిత ఉద్యోగ పోస్ట్ ఉపయోగించబడింది. కేవలం ₹19 నుండి ప్రారంభమయ్యే ప్లాన్‌లతో ఉద్యోగాలు పోస్ట్ చేయండి మరియు అభ్యర్థుల నంబర్‌లను నేరుగా పొందండి."
-                        isHindi -> "आपकी 1 मुफ्त नौकरी पोस्ट उपयोग की जा चुकी है। केवल ₹19 से शुरू प्लान्स के साथ तुरंत भर्ती करें।"
-                        else -> "Your 1 free job post is used. Upgrade from just ₹19 to post jobs and contact verified candidates directly."
-                    }
+                text = when {
+                    isTelugu -> "ఇక ఉచిత పోస్టింగ్ లేదు. ₹1, ₹10, ₹29 లేదా మీకు నచ్చినంత చెల్లించి జాబ్ పోస్ట్ చేయండి మరియు ప్రతి యజమానికి మీ షాప్ పేరు చూపించండి."
+                    isHindi -> "अब कोई फ्री जॉब पोस्ट नहीं है। ₹1, ₹10, ₹29 या अपनी पसंद की राशि देकर जॉब पोस्ट करें और हर नियोक्ता को अपना नाम दिखाएं।"
+                    else -> "No free job posts — pay ₹1, ₹2, ₹10, ₹29 or any amount you choose to post vacancies and showcase your Business/Name at the top of Employer Home."
                 },
                 fontSize = 12.5.sp,
-                color = if (isFirstJobFree) Color(0xFF047857).fg() else Color(0xFF1D4ED8).fg(),
+                color = Color(0xFF047857).fg(),
                 lineHeight = 17.sp
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
             Button(
-                onClick = if (isFirstJobFree) onPostJobClick else onUpgradeClick,
+                onClick = onUpgradeClick,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = if (isFirstJobFree) Color(0xFF059669) else Color(0xFF2563EB))
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669))
             ) {
                 Text(
-                    text = if (isFirstJobFree) {
-                        when {
-                            isTelugu -> "1వ ఉద్యోగాన్ని ఉచితంగా పోస్ట్ చేయండి"
-                            isHindi -> "1st नौकरी मुफ्त पोस्ट करें"
-                            else -> "Post 1st Job Free"
-                        }
-                    } else {
-                        when {
-                            isTelugu -> "ప్లాన్‌లను చూడండి (₹19 నుండి)"
-                            isHindi -> "प्लान्स देखें (₹19 से शुरू)"
-                            else -> "View Plans (From ₹19)"
-                        }
+                    text = when {
+                        isTelugu -> "₹1+ చెల్లించి పేరు ఫీచర్ చేయండి"
+                        isHindi -> "₹1+ भुगतान करें और नाम दिखाएं"
+                        else -> "Pay ₹1+ & Feature Your Name"
                     },
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,

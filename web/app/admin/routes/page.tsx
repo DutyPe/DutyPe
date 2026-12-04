@@ -90,7 +90,7 @@ const ADMIN_ROUTES: AdminRouteItem[] = [
   { href: "/admin/referral-stats", label: "Referral Stats", description: "Audit referral rewards, leaderboards, and top community ambassadors.", category: "GROWTH", icon: BarChart3 },
   { href: "/admin/referral-codes", label: "Referral Codes Registry", description: "Inspect referral code registry and code ownership across users.", category: "GROWTH", icon: Ticket },
   { href: "/admin/referral-config", label: "Referral Config", description: "Edit referral program payout amounts, minimum thresholds, and cooldowns.", category: "GROWTH", icon: Sliders },
-  { href: "/admin/promotional-banners", label: "Promotional Banners & Showcases", description: "Manage carousel banners across customer, worker, and employer apps.", category: "GROWTH", icon: Sparkles },
+  { href: "/admin/promotional-banners", label: "Banners & Announcements", description: "Manage carousel banners, in-app broadcast alerts & brand showcases.", category: "GROWTH", icon: Megaphone },
   { href: "/admin/marketing", label: "Marketing Assets Hub", description: "Growth and marketing content browser, brochures, and investor one-pagers.", category: "GROWTH", icon: Rocket },
   { href: "/admin/field-leads", label: "Field Registrations & Desks", description: "Track offline umbrella-desk registrations, leads, and agent payouts.", category: "GROWTH", icon: Users },
 
@@ -100,7 +100,6 @@ const ADMIN_ROUTES: AdminRouteItem[] = [
   { href: "/admin/payments", label: "Subscription Payments", description: "Verify employer UTRs, manage active QR codes, and extend job postings.", category: "SERVICES", icon: CreditCard },
 
   // System & Logs
-  { href: "/admin/announcements", label: "In-App Announcements", description: "Broadcast live notices and update cards to users inside the mobile app.", category: "SYSTEM", icon: Megaphone },
   { href: "/admin/notifications", label: "Push Notifications", description: "Broadcast native mobile push notifications to all users or specific roles.", category: "SYSTEM", icon: Bell },
   { href: "/admin/app-update", label: "App Update Controls", description: "Trigger force or flexible update prompts for Android users remotely.", category: "SYSTEM", icon: Smartphone },
   { href: "/admin/dynamic-config", label: "Dynamic App Config", description: "Manage festival app icons, primary color themes, and remote feature flags.", category: "SYSTEM", icon: Settings },

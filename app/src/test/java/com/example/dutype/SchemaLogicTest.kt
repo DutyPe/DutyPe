@@ -98,15 +98,36 @@ class SchemaLogicTest {
     fun workerProfileCompletionNeedsNamePhoneAndSkill() {
         val base = mapOf(WorkerProfiles.NAME to "Ravi", WorkerProfiles.PHONE to "+919876543210")
         assertFalse(WorkerProfile.from("u1", base).isComplete)
-        val complete = WorkerProfile.from("u1", base + (WorkerProfiles.SKILLS to listOf("DRIVER")))
+        val missingLocation = WorkerProfile.from("u1", base + (WorkerProfiles.SKILLS to listOf("DRIVER")))
+        assertFalse(missingLocation.isComplete)
+        val complete = WorkerProfile.from(
+            "u1",
+            base + mapOf(
+                WorkerProfiles.SKILLS to listOf("DRIVER"),
+                WorkerProfiles.AREA to "Madhapur",
+                WorkerProfiles.LAT to lat,
+                WorkerProfiles.LNG to lng
+            )
+        )
         assertTrue(complete.isComplete)
         assertTrue(complete.completionPercent in 1..100)
     }
 
     @Test
     fun companyEmployerNeedsBusinessDetails() {
-        val individual = EmployerProfile.from(
+        val locationFields = mapOf(
+            EmployerProfiles.AREA to "Madhapur",
+            EmployerProfiles.LAT to lat,
+            EmployerProfiles.LNG to lng
+        )
+        val individualMissingLocation = EmployerProfile.from(
             "e1", mapOf(EmployerProfiles.OWNER_NAME to "Sita", EmployerProfiles.PHONE to "+919876543210")
+        )
+        assertFalse(individualMissingLocation.isComplete)
+
+        val individual = EmployerProfile.from(
+            "e1",
+            mapOf(EmployerProfiles.OWNER_NAME to "Sita", EmployerProfiles.PHONE to "+919876543210") + locationFields
         )
         assertTrue(individual.isComplete)
         assertEquals("Sita", individual.displayName)
@@ -117,7 +138,7 @@ class SchemaLogicTest {
                 EmployerProfiles.EMPLOYER_TYPE to Values.EmployerType.COMPANY,
                 EmployerProfiles.OWNER_NAME to "Sita",
                 EmployerProfiles.PHONE to "+919876543210"
-            )
+            ) + locationFields
         )
         assertFalse(company.isComplete)
         val filled = EmployerProfile.from(
@@ -128,7 +149,7 @@ class SchemaLogicTest {
                 EmployerProfiles.BUSINESS_NAME to "Sai Comforts",
                 "businessType" to "hospitality",
                 EmployerProfiles.PHONE to "+919876543210"
-            )
+            ) + locationFields
         )
         assertTrue(filled.isComplete)
         assertEquals("Sai Comforts", filled.displayName)

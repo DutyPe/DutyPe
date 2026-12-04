@@ -57,8 +57,9 @@ fun WorkerNavGraph(
         return when {
             base == WorkerBottomRoutes.HOME -> 0
             base == Routes.WORKER_ALL_JOBS || base.startsWith(Routes.WORKER_ALL_JOBS) -> 1
-            base == WorkerBottomRoutes.MY_JOBS || base.startsWith(WorkerBottomRoutes.MY_JOBS) -> 2
-            base == WorkerBottomRoutes.PROFILE || base == "profile" || base.startsWith("worker_profile") -> 3
+            base == WorkerBottomRoutes.GOVT_JOBS || base.startsWith(Routes.WORKER_GOVT_JOBS) -> 2
+            base == WorkerBottomRoutes.MY_JOBS || base.startsWith(WorkerBottomRoutes.MY_JOBS) -> 3
+            base == WorkerBottomRoutes.PROFILE || base == "profile" || base.startsWith("worker_profile") -> 4
             else -> -1
         }
     }
@@ -163,6 +164,25 @@ fun WorkerNavGraph(
                 onStatusBarColorChange = onStatusBarColorChange,
                 scrollStateManager = scrollStateManager,
                 notificationPermissionManager = notificationPermissionManager
+            )
+        }
+
+        // Govt Jobs Tab (All-India & State Govt Portal)
+        composable(WorkerBottomRoutes.GOVT_JOBS) {
+            com.example.dutype.worker.screens.WorkerGovtJobsScreen(
+                navController = navController
+            )
+        }
+
+        // Govt Job Details Screen (video ad + full details + Apply Now to browser)
+        composable(
+            route = Routes.GOVT_JOB_DETAIL,
+            arguments = listOf(navArgument("jobId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val jobId = backStackEntry.arguments?.getString("jobId") ?: ""
+            com.example.dutype.worker.screens.GovtJobDetailScreen(
+                jobId = jobId,
+                navController = navController
             )
         }
         
@@ -521,6 +541,7 @@ fun WorkerNavGraph(
 object WorkerBottomRoutes {
     const val HOME = "home"
     const val JOBS = "${Routes.WORKER_ALL_JOBS}?filter=All Jobs"
+    const val GOVT_JOBS = Routes.WORKER_GOVT_JOBS
     const val MAP = Routes.WORKER_JOB_MAP
     const val MY_JOBS = "myjobs"
     const val PROFILE = "profile"

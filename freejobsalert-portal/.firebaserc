@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "dutype-860ac"
+  },
+  "targets": {
+    "dutype-860ac": {
+      "hosting": {
+        "freejobsalert": [
+          "dutype-freejobsalert"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

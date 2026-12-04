@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { doc, getDoc, setDoc, collection, getDocs, deleteDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { getFirebaseServices } from "@/lib/firebase/client";
+import { AdminAnnouncementsClient } from "./admin-announcements-client";
 import Lottie from "lottie-react";
 import {
   Plus,
@@ -28,7 +30,8 @@ import {
   Edit3,
   X,
   Tag,
-  Share2
+  Share2,
+  Megaphone
 } from "lucide-react";
 
 export interface PromoBannerDef {
@@ -435,7 +438,11 @@ export function AdminBannersManager({
   onError?: (msg: string) => void;
 } = {}) {
   const services = useMemo(() => getFirebaseServices(), []);
-  const [mainTab, setMainTab] = useState<"banners" | "showcases">("banners");
+  const searchParams = useSearchParams();
+  const tabParam = searchParams?.get("tab");
+  const initialTab: "banners" | "announcements" | "showcases" =
+    tabParam === "announcements" ? "announcements" : tabParam === "showcases" ? "showcases" : "banners";
+  const [mainTab, setMainTab] = useState<"banners" | "announcements" | "showcases">(initialTab);
   const [surface, setSurface] = useState<BannerSurface>("worker");
   const [banners, setBanners] = useState<PromoBannerDef[]>([]);
   const [loading, setLoading] = useState(true);
@@ -871,14 +878,13 @@ export function AdminBannersManager({
           <div>
             <h2 className="admin-section-title" style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
               <Sparkles size={20} color="#2563eb" />
-              Promotional Banners &amp; Showcase Hub
+              Banners, Announcements &amp; Showcases Hub
             </h2>
             <p style={{ margin: "4px 0 0 0", color: "#64748b", fontSize: 14, maxWidth: 720 }}>
-              Configure top-of-screen promotional hero banners across DutyPe Home Services, Worker Home Screen, and Employer Home Screen,
-              or create full-screen Brand &amp; Shop Showcase microsite pages for local Khammam businesses!
+              Unified control center for home carousel banners, in-app broadcast alerts, and local brand / app launch showcases!
             </p>
           </div>
-          {mainTab === "banners" ? (
+          {mainTab === "banners" && (
             <button
               onClick={saveBanners}
               disabled={saving}
@@ -888,7 +894,8 @@ export function AdminBannersManager({
               {saving ? <RefreshCw className="animate-spin" size={16} /> : <Check size={16} />}
               {saving ? "Saving Banners..." : `Publish ${surface.toUpperCase()} Banners`}
             </button>
-          ) : (
+          )}
+          {mainTab === "showcases" && (
             <button
               type="button"
               onClick={() => openNewShowcase()}
@@ -902,7 +909,7 @@ export function AdminBannersManager({
         </div>
 
         {/* Top Mode Switcher */}
-        <div style={{ marginTop: 16, display: "flex", gap: 10, borderBottom: "1px solid #cbd5e1", paddingBottom: 12 }}>
+        <div style={{ marginTop: 16, display: "flex", gap: 10, borderBottom: "1px solid #cbd5e1", paddingBottom: 12, flexWrap: "wrap" }}>
           <button
             type="button"
             onClick={() => setMainTab("banners")}
@@ -921,7 +928,27 @@ export function AdminBannersManager({
             }}
           >
             <Sparkles size={16} />
-            Promotional Carousel Banners ({banners.length})
+            🎠 Carousel Banners ({banners.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setMainTab("announcements")}
+            style={{
+              padding: "9px 18px",
+              borderRadius: 8,
+              border: mainTab === "announcements" ? "2px solid #9333ea" : "1px solid #cbd5e1",
+              background: mainTab === "announcements" ? "#faf5ff" : "#fff",
+              color: mainTab === "announcements" ? "#7e22ce" : "#475569",
+              fontWeight: mainTab === "announcements" ? 800 : 600,
+              fontSize: 13.5,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 8
+            }}
+          >
+            <Megaphone size={16} />
+            📢 In-App Announcements
           </button>
           <button
             type="button"
@@ -941,7 +968,7 @@ export function AdminBannersManager({
             }}
           >
             <Store size={16} />
-            🏪 Brand &amp; Shop Showcase Microsites ({showcases.length})
+            🌟 Brand &amp; Shop Showcases ({showcases.length})
           </button>
         </div>
 
@@ -1819,6 +1846,13 @@ export function AdminBannersManager({
           </div>
         )}
       </div>
+      )}
+
+      {/* In-App Announcements Hub */}
+      {mainTab === "announcements" && (
+        <div style={{ marginTop: 8 }}>
+          <AdminAnnouncementsClient />
+        </div>
       )}
 
       {/* Brand & Shop Showcases Hub */}

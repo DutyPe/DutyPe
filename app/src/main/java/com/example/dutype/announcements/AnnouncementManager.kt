@@ -128,8 +128,17 @@ object AnnouncementManager {
                 }
 
                 trimmed.equals("dutype://hungr-survey", ignoreCase = true) ||
-                trimmed.equals("hungr-survey", ignoreCase = true) -> {
-                    openHungrSurvey()
+                trimmed.equals("hungr-survey", ignoreCase = true) ||
+                trimmed.equals("hungr", ignoreCase = true) -> {
+                    navController.navigate(Routes.promoShowcaseRoute("hungr"))
+                }
+
+                trimmed.equals("spin", ignoreCase = true) ||
+                trimmed.equals("spin_and_win", ignoreCase = true) ||
+                trimmed.equals("dutype://spin", ignoreCase = true) ||
+                trimmed.equals("dutype://spin_and_win", ignoreCase = true) ||
+                trimmed.equals("dutype://worker/spin_and_win", ignoreCase = true) -> {
+                    navController.navigate(Routes.SPIN_AND_WIN)
                 }
 
                 trimmed.startsWith("http://") || trimmed.startsWith("https://") -> {
@@ -160,10 +169,6 @@ object AnnouncementManager {
                         "jobs" -> Routes.WORKER_ALL_JOBS
                         "post-job", "post_job" -> Routes.EMPLOYER_POST_JOB
                         "refer" -> Routes.WORKER_REFER_EARN
-                        "hungr" -> {
-                            openHungrSurvey()
-                            return
-                        }
                         else -> trimmed
                     }
                     navController.navigate(resolved)

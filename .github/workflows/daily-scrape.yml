@@ -1,0 +1,57 @@
+name: Scrape Job Alerts & Deploy to Firebase Hosting
+
+on:
+  schedule:
+    # Runs every 6 hours
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scrape-build-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Dependencies
+        working-directory: jobs-portal
+        run: npm install
+
+      - name: Run Job Scraper & Sitemap Generator
+        working-directory: jobs-portal
+        run: node scripts/scrape-jobs.js
+
+      - name: Commit Updated Job Listings
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add jobs-portal/data/jobs.json jobs-portal/public/sitemap.xml jobs-portal/public/robots.txt
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(jobs-portal): auto-update scraped job alerts [skip ci]"
+            git push
+          else
+            echo "No new job updates to commit."
+          fi
+
+      - name: Build Static Site (Next.js Export)
+        working-directory: jobs-portal
+        run: npm run build
+
+      - name: Deploy to Firebase Hosting (jobs.dutype.in)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DUTYPE_860AC }}
+          projectId: dutype-860ac
+          target: jobs
+          channelId: live
+          entryPoint: jobs-portal

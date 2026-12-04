@@ -53,7 +53,7 @@ async function getUncached() {
       totalReferrals,
       completedReferrals,
       stateStats: {
-        Telangana: {
+        "All India": {
           workers,
           employers,
           total: workers + employers

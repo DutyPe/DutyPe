@@ -57,6 +57,16 @@ const priorityRank: Record<string, number> = {
 
 const ANNOUNCEMENT_TEMPLATES: AnnouncementTemplate[] = [
   {
+    id: "spin_and_win_promo",
+    label: "🎰 Spin & Win: Daily Fun Lucky Wheel",
+    title: "🎡 Spin & Win Fun Coins!",
+    message: "Spin the lucky wheel everyday for fun and collect virtual DutyPe Fun Coins!",
+    type: "PROMOTION",
+    priority: "HIGH",
+    targetRole: "ALL",
+    deepLink: "dutype://spin_and_win"
+  },
+  {
     id: "dynamic_campaign_promo",
     label: "🌟 Dynamic Campaign Landing Screen (Promote Company, App or Wish)",
     title: "Special Announcement: Check Details",

@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -69,8 +72,10 @@ fun WorkerBottomBar(
     data class WorkerNavTab(
         val route: String,
         val title: String,
-        val filledIconRes: Int,
-        val outlinedIconRes: Int,
+        val filledIconRes: Int? = null,
+        val outlinedIconRes: Int? = null,
+        val filledVector: androidx.compose.ui.graphics.vector.ImageVector? = null,
+        val outlinedVector: androidx.compose.ui.graphics.vector.ImageVector? = null,
         val isMatchingRoute: (String?) -> Boolean
     )
 
@@ -91,6 +96,13 @@ fun WorkerBottomBar(
                 it == WorkerBottomRoutes.JOBS ||
                 it?.startsWith(Routes.WORKER_ALL_JOBS) == true
             }
+        ),
+        WorkerNavTab(
+            route = WorkerBottomRoutes.GOVT_JOBS,
+            title = "Govt Jobs",
+            filledVector = Icons.Filled.AccountBalance,
+            outlinedVector = Icons.Outlined.AccountBalance,
+            isMatchingRoute = { it == WorkerBottomRoutes.GOVT_JOBS || it?.startsWith(Routes.WORKER_GOVT_JOBS) == true }
         ),
         WorkerNavTab(
             route = WorkerBottomRoutes.MY_JOBS,
@@ -137,6 +149,7 @@ fun WorkerBottomBar(
                     val iconColor = if (isSelected) selectedItemColor else unselectedItemColor
                     val textColor = if (isSelected) selectedItemColor else unselectedItemColor
                     val iconRes = if (isSelected) tab.filledIconRes else tab.outlinedIconRes
+                    val iconVec = if (isSelected) tab.filledVector else tab.outlinedVector
                     val iconScale by animateFloatAsState(
                         targetValue = if (isSelected) 1.08f else 1.0f,
                         animationSpec = spring(
@@ -169,17 +182,31 @@ fun WorkerBottomBar(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Icon(
-                                painter = painterResource(id = iconRes),
-                                contentDescription = tab.title,
-                                tint = iconColor,
-                                modifier = Modifier
-                                    .size(25.dp)
-                                    .graphicsLayer {
-                                        scaleX = iconScale
-                                        scaleY = iconScale
-                                    }
-                            )
+                            if (iconVec != null) {
+                                Icon(
+                                    imageVector = iconVec,
+                                    contentDescription = tab.title,
+                                    tint = iconColor,
+                                    modifier = Modifier
+                                        .size(23.dp)
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                )
+                            } else if (iconRes != null) {
+                                Icon(
+                                    painter = painterResource(id = iconRes),
+                                    contentDescription = tab.title,
+                                    tint = iconColor,
+                                    modifier = Modifier
+                                        .size(25.dp)
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                )
+                            }
                             Spacer(modifier = Modifier.height(3.5.dp))
                             Text(
                                 text = tab.title,

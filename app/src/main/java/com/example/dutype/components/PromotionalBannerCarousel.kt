@@ -115,6 +115,20 @@ fun showcaseToSlide(showcase: com.example.dutype.models.PromoShowcase): HomeProm
     )
 }
 
+fun getSpinAndWinSlide(): HomePromoSlide {
+    return HomePromoSlide(
+        tag = "🎡 SPIN & WIN",
+        tagBgColor = Color(0xFFF43F5E),
+        headline = "Spin & Win Fun Coins! 🎰",
+        subheadline = "Spin the lucky wheel for fun everyday and collect DutyPe Fun Coins!",
+        cta = "Spin Now",
+        targetKey = "spin_and_win",
+        gradientColors = listOf(Color(0xFF4C0519), Color(0xFF881337), Color(0xFFBE123C)),
+        ctaBgColor = Color(0xFFF43F5E),
+        ctaTextColor = Color.White
+    )
+}
+
 /**
  * Promotional Banner Carousel used across Worker and Employer Home Screens.
  * Automatically cycles through promotional slides configured via the web app.

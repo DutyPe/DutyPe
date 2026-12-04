@@ -307,19 +307,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Initialize AdMob immediately on background thread off the startup critical path
-        // to pre-warm the SDK and prevent any delays in serving in-feed or video ads.
-        lifecycleScope.launch(Dispatchers.IO) {
-            if (com.example.dutype.utils.SafeStorageUtils.isUserUnlocked(applicationContext)) {
-                runCatching {
-                    com.google.android.gms.ads.MobileAds.initialize(applicationContext) {}
-                    Timber.d("✅ MobileAds initialized on background thread")
-                }.onFailure { error ->
-                    Timber.w(error, "MobileAds background init skipped or failed")
-                }
-            }
-        }
-
         // Enable edge-to-edge for Android 15+ compatibility with WHITE status bar
         // This is the recommended way for SDK 35+
         enableEdgeToEdge(
@@ -409,6 +396,20 @@ class MainActivity : ComponentActivity() {
                             startupOverlayCommitted = true
                             keepSplashOnScreen = false
                             com.example.dutype.announcements.AnnouncementManager.refreshAnnouncements(this@MainActivity)
+                            // Initialize MobileAds immediately after the first screen draws and
+                            // pre-warm the AdWarmupPool so ads render in ~0ms across all screens.
+                            lifecycleScope.launch(Dispatchers.IO) {
+                                if (com.example.dutype.utils.SafeStorageUtils.isUserUnlocked(applicationContext)) {
+                                    runCatching {
+                                        com.google.android.gms.ads.MobileAds.initialize(applicationContext) {
+                                            com.example.dutype.ads.AdWarmupPool.warmAll(applicationContext)
+                                        }
+                                        Timber.d("✅ MobileAds initialized & AdWarmupPool warming started")
+                                    }.onFailure { error ->
+                                        Timber.w(error, "MobileAds init skipped or failed")
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -510,70 +511,6 @@ class MainActivity : ComponentActivity() {
                                     navController = navController
                                 )
                             }
-                        }
-
-                        // Auto-trigger Hungr survey: MANDATORY for Telangana (Khammam, Hyderabad, etc.), optional outside
-                        // Prevents any clash with location/notification permission dialogs on cold open.
-                        val mainContext = androidx.compose.ui.platform.LocalContext.current
-                        LaunchedEffect(mainNavReady) {
-                            if (mainNavReady) {
-                                // Sync user auth completion status (guest -> login persistence)
-                                com.example.dutype.hungr.HungrSurveyTracker.checkAndSyncUser(mainContext)
-
-                                val isTg = com.example.dutype.hungr.HungrSurveyTracker.isTelanganaUser(mainContext)
-                                // Settle delay: 15s for Telangana users so they don't miss it; 60s for outside users
-                                val settleDelay = if (isTg) 15_000L else 60_000L
-                                kotlinx.coroutines.delay(settleDelay)
-
-                                // Check loop until user is on an eligible bottom nav screen
-                                while (true) {
-                                    val onEligibleScreen = when (currentRouteForBars) {
-                                        com.example.dutype.navigation.Routes.WORKER_HOME,
-                                        com.example.dutype.navigation.Routes.WORKER_ALL_JOBS,
-                                        com.example.dutype.navigation.Routes.WORKER_JOB_MAP,
-                                        com.example.dutype.navigation.Routes.WORKER_HISTORY,
-                                        com.example.dutype.navigation.Routes.WORKER_PROFILE_DETAILS,
-                                        com.example.dutype.navigation.Routes.EMPLOYER_HOME,
-                                        com.example.dutype.navigation.Routes.EMPLOYER_DASHBOARD,
-                                        com.example.dutype.navigation.Routes.EMPLOYER_MY_JOBS,
-                                        com.example.dutype.navigation.Routes.EMPLOYER_PROFILE,
-                                        com.example.dutype.navigation.Routes.EMPLOYER_APPLICATIONS -> true
-                                        else -> false
-                                    }
-
-                                    val hasSubmitted = com.example.dutype.hungr.HungrSurveyTracker.hasSubmitted(mainContext)
-                                    val hasDismissed = com.example.dutype.hungr.HungrSurveyTracker.hasDismissedThisSession
-
-                                    // Show survey if not yet submitted and not yet dismissed this session
-                                    val shouldTrigger = !hasSubmitted && !hasDismissed
-
-                                    if (onEligibleScreen &&
-                                        !com.example.dutype.components.FullScreenLaunchPromoTracker.isCurrentlyActive &&
-                                        shouldTrigger
-                                    ) {
-                                        com.example.dutype.announcements.AnnouncementManager.openHungrSurvey()
-                                        break
-                                    }
-
-                                    if (hasSubmitted || hasDismissed) {
-                                        break
-                                    }
-
-                                    kotlinx.coroutines.delay(2000L)
-                                }
-                            }
-                        }
-
-                        // Hungr Pre-Order Survey Bottom Sheet
-                        val showHungrSurvey by com.example.dutype.announcements.AnnouncementManager.showHungrBottomSheet.collectAsStateWithLifecycle()
-                        if (showHungrSurvey) {
-                            val isTg = com.example.dutype.hungr.HungrSurveyTracker.isTelanganaUser(mainContext)
-                            com.example.dutype.hungr.HungrSurveyBottomSheet(
-                                isMandatory = isTg,
-                                onDismissRequest = {
-                                    com.example.dutype.announcements.AnnouncementManager.closeHungrSurvey()
-                                }
-                            )
                         }
 
                         // Maintenance Mode Sheet

@@ -2951,7 +2951,7 @@
     <string name="withdrawal_submitted_title">निकासी अनुरोध भेजा गया!</string>
     <string name="withdrawal_submitted_desc_with_amount">₹%1$d अनुरोध प्राप्त हुआ। सत्यापन के बाद यह सीधे आपके UPI आईडी पर भेजा जाएगा।</string>
     <string name="withdrawal_submitted_desc_generic">आपका अनुरोध प्राप्त हुआ और सत्यापन के बाद इसे सीधे आपके UPI आईडी पर भेजा जाएगा।</string>
-    <string name="spin_and_win_banner_title">स्पिन करें और ₹100 तक जीतें</string>
+    <string name="spin_and_win_banner_title">स्पिन करें और फन कॉइन्स पाएं</string>
     <string name="watch_video_spin_wheel">वीडियो देखें और पहिया घुमाएं 🎡</string>
     <string name="loading_sponsor_video">प्रायोजक वीडियो लोड हो रहा है...</string>
     <string name="watch_video_spin_desc">पहिये पर बोनस स्पिन पाने के लिए 15 सेकंड का प्रायोजक वीडियो देखें!</string>
@@ -3064,4 +3064,25 @@
     <string name="search_for_prefix">खोजें </string>
     <string name="enter_utr_placeholder">12 अंकों का UPI Ref / UTR नंबर दर्ज करें</string>
     <string name="enter_amount">राशि दर्ज करें</string>
+    <string name="bottom_nav_map">मानचित्र</string>
+    <string name="refer_hero_title">प्रति मित्र ₹50 तक कमाएं</string>
+    <string name="refer_hero_subtitle">जब वे अपनी वर्कर प्रोफ़ाइल पूरी करें</string>
+    <string name="refer_code_label">आपका रेफ़रल कोड</string>
+    <string name="refer_copy_code">कोड कॉपी करें</string>
+    <string name="refer_share_whatsapp">WhatsApp पर शेयर करें</string>
+    <string name="refer_step_share">शेयर करें</string>
+    <string name="refer_step_joins">मित्र जुड़ें</string>
+    <string name="refer_step_each">प्रत्येक ₹%1$d</string>
+    <string name="refer_invited_earned">%1$d मित्र आमंत्रित · ₹%2$s कमाए</string>
+    <string name="refer_more_to_milestone">अगला माइलस्टोन अनलॉक करने के लिए %1$d और मित्र</string>
+    <string name="duration_per_hour">प्रति घंटा</string>
+    <string name="duration_per_task">प्रति कार्य</string>
+    <string name="duration_per_day">प्रति दिन</string>
+    <string name="auth_code_sent_sms">सत्यापन कोड SMS द्वारा भेजा गया।</string>
+    <string name="job_closed_cannot_call">यह नौकरी भर चुकी है या बंद हो गई है। कॉल करना अक्षम है।</string>
+    <string name="job_closed_calls_disabled">पद भर चुका/बंद है। वर्कर कॉलिंग अक्षम है।</string>
+    <string name="name_your_own_price">अपना मूल्य स्वयं तय करें</string>
+    <string name="offer_your_price_title">अपनी कीमत का प्रस्ताव दें</string>
+    <string name="offer_your_price_desc">आप किसी भी सेवा के लिए अपनी कीमत का प्रस्ताव दे सकते हैं (न्यूनतम ₹49), या हमारी मानक दर चुन सकते हैं!</string>
+    <string name="min_price_rule">न्यूनतम ₹49 • ₹00 नहीं हो सकता</string>
 </resources>

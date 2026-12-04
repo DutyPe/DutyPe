@@ -90,17 +90,6 @@ fun ContactUsScreen(
         )
         Spacer(Modifier.height(12.dp))
         ContactChannelCard(
-            icon = Icons.Outlined.Phone,
-            circleColor = Color(0xFFEFF6FF).fg(),
-            tint = Color(0xFF2563EB).fg(),
-            title = stringResource(R.string.contact_helpline_title),
-            subtitle = stringResource(R.string.contact_helpline_subtitle),
-            onClick = {
-                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:+918019151847")))
-            }
-        )
-        Spacer(Modifier.height(12.dp))
-        ContactChannelCard(
             icon = Icons.Outlined.Email,
             circleColor = Color(0xFFFEF3C7).fg(),
             tint = Color(0xFFD97706).fg(),
@@ -360,9 +349,6 @@ fun HelpMainScreen(
                     val url = "https://wa.me/918019151847?text=" + java.net.URLEncoder.encode(msg, "UTF-8")
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                 },
-                onCall = {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:+918019151847"))) }
-                },
                 onEmail = {
                     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:support@dutype.in")).apply {
                         putExtra(Intent.EXTRA_EMAIL, arrayOf("support@dutype.in"))
@@ -426,7 +412,7 @@ private fun HelpHeader(title: String, onBack: () -> Unit) {
 
 /** Green summary card (matches the Terms "Plain Language Summary") with the quick contacts. */
 @Composable
-private fun HelpSummaryCard(onWhatsApp: () -> Unit, onCall: () -> Unit, onEmail: () -> Unit, onReport: () -> Unit) {
+private fun HelpSummaryCard(onWhatsApp: () -> Unit, onEmail: () -> Unit, onReport: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier = Modifier
@@ -443,10 +429,7 @@ private fun HelpSummaryCard(onWhatsApp: () -> Unit, onCall: () -> Unit, onEmail:
             lineHeight = 19.sp,
             color = CuInk.fg()
         )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HelpContactPill(stringResource(R.string.whatsapp_label), Icons.Outlined.Chat, Modifier.weight(1f), onWhatsApp)
-            HelpContactPill("Call Support", Icons.Outlined.Phone, Modifier.weight(1f), onCall)
-        }
+        HelpContactPill(stringResource(R.string.whatsapp_label), Icons.Outlined.Chat, Modifier.fillMaxWidth(), onWhatsApp)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HelpContactPill(stringResource(R.string.email_label), Icons.Outlined.Email, Modifier.weight(1f), onEmail)
             HelpContactPill(stringResource(R.string.report), Icons.Default.BugReport, Modifier.weight(1f), onReport)

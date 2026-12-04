@@ -12,8 +12,7 @@ exports.deleteAccount = exports.onEmployerProfileWritten = exports.lookupPhoneRo
  *
  * Worker profiles are handled in workers.ts (card sync). Referrals complete on the first
  * application / job post, not on profile completion.
- * There is no users/{uid} collection: role = phoneRoles, identity = the role profile,
- * push = user_tokens, money = referral_stats.
+ * Roles = phoneRoles, identity = role profiles + users/{uid}, push = user_tokens, money = referral_stats.
  */
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
@@ -34,18 +33,11 @@ function e164(raw) {
         return `+${digits}`;
     return null;
 }
-exports.completeRegistration = (0, secure_callable_1.onCallSecured)({ requireAuth: false, enforceAppCheck: false, timeoutSeconds: 25 }, async (raw, context) => {
-    var _a, _b, _c, _d, _e;
+exports.completeRegistration = (0, secure_callable_1.onCallSecured)({ requireAuth: true, enforceAppCheck: false, timeoutSeconds: 25 }, async (raw, context) => {
+    var _a, _b, _c, _d;
     const data = (0, input_1.obj)(raw);
-    const uid = ((_a = context.auth) === null || _a === void 0 ? void 0 : _a.uid) || (typeof data.uid === "string" && data.uid.trim() ? data.uid.trim() : null);
-    if (!uid)
-        (0, input_1.fail)("unauthenticated", "Sign in with your mobile number first");
-    if (!context.auth) {
-        const verifiedUser = await admin.auth().getUser(uid).catch(() => null);
-        if (!verifiedUser)
-            (0, input_1.fail)("unauthenticated", "User account not recognized");
-    }
-    let phone = e164(data.phone) || e164((_c = (_b = context.auth) === null || _b === void 0 ? void 0 : _b.token) === null || _c === void 0 ? void 0 : _c.phone_number);
+    const uid = context.auth.uid;
+    let phone = e164(data.phone) || e164((_b = (_a = context.auth) === null || _a === void 0 ? void 0 : _a.token) === null || _b === void 0 ? void 0 : _b.phone_number);
     if (!phone) {
         const userRec = await admin.auth().getUser(uid).catch(() => null);
         phone = e164(userRec === null || userRec === void 0 ? void 0 : userRec.phoneNumber);
@@ -102,7 +94,7 @@ exports.completeRegistration = (0, secure_callable_1.onCallSecured)({ requireAut
         return true;
     });
     const customClaims = { phone_number: phone, role };
-    if ((_e = (_d = context.auth) === null || _d === void 0 ? void 0 : _d.token) === null || _e === void 0 ? void 0 : _e.admin) {
+    if ((_d = (_c = context.auth) === null || _c === void 0 ? void 0 : _c.token) === null || _d === void 0 ? void 0 : _d.admin) {
         customClaims.admin = true;
     }
     await admin.auth().setCustomUserClaims(uid, customClaims);

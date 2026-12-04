@@ -336,9 +336,9 @@ fun PlaySpinGameEmptyCard(
                 ) {
                     Text(
                         text = when {
-                            isTelugu -> "స్పిన్ & విన్ ఆడండి, నగదు గెలుచుకోండి!"
-                            isHindi -> "स्पिन और विन खेलें, नकद जीतें!"
-                            else -> "Play Spin & Win Cash!"
+                            isTelugu -> "స్పిన్ & విన్ గేమ్ ఆడండి!"
+                            isHindi -> "स्पिन और विन गेम खेलें!"
+                            else -> "Play Spin & Win!"
                         },
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -364,9 +364,9 @@ fun PlaySpinGameEmptyCard(
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = when {
-                        isTelugu -> "మీ ప్రాంతంలో ఉద్యోగాలు లోడ్ అయ్యే వరకు, మీ అదృష్టాన్ని ప్రయత్నించండి! ప్రతిరోజూ ₹100 వరకు నగదు & బోనస్ నాణేలను గెలుచుకోండి."
-                        isHindi -> "जब तक आपके क्षेत्र में नौकरियां लोड होती हैं, अपनी किस्मत आजमाएं! हर दिन ₹100 तक वास्तविक नकद और बोनस सिक्के जीतें।"
-                        else -> "While jobs load in your area, try your luck! Win real cash & bonus coins up to ₹100 every day."
+                        isTelugu -> "మీ ప్రాంతంలో ఉద్యోగాలు లోడ్ అయ్యే వరకు, వినోదం కోసం చక్రం తిప్పండి & ఫన్ కాయిన్స్ సేకరించండి!"
+                        isHindi -> "जब तक आपके क्षेत्र में नौकरियां लोड होती हैं, मनोरंजन के लिए स्पिन खेलें और फन कॉइन्स पाएं!"
+                        else -> "While jobs load in your area, spin the wheel for fun and collect virtual Fun Coins!"
                     },
                     fontSize = 12.sp,
                     color = Color(0xFFB45309).fg(),
@@ -780,9 +780,10 @@ fun HomeSectionsContent(
 
     // Promotional Carousel matching top banner requirement - shows live announcements & brand showcases dynamically
     val dynamicPromoSlides = remember(announcements, showcases) {
-        val announcementSlides = announcements.map { com.example.dutype.components.announcementToSlide(it) }
-        val showcaseSlides = showcases.map { com.example.dutype.components.showcaseToSlide(it) }
-        announcementSlides + showcaseSlides
+        val announcementSlides = announcements.filter { it.isActive }.map { com.example.dutype.components.announcementToSlide(it) }
+        val showcaseSlides = showcases.filter { it.active }.map { com.example.dutype.components.showcaseToSlide(it) }
+        val spinAndWinSlide = com.example.dutype.components.getSpinAndWinSlide()
+        (listOf(spinAndWinSlide) + announcementSlides + showcaseSlides).distinctBy { it.targetKey.ifBlank { it.headline } }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -1014,15 +1015,6 @@ fun HomeSectionsContent(
                         HomeJobsSkeleton()
                     }
                 }
-            }
-        }
-
-        // Section: In-Feed Sponsored Native Ad Card in Worker Home Feed
-        if (hasLocationPermission && !showEmptyJobsState && nearestJobs.isNotEmpty()) {
-            item(key = "worker_home_infeed_ad") {
-                com.example.dutype.ads.DutyPeInFeedAdCard(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
-                )
             }
         }
 
@@ -2600,7 +2592,7 @@ fun SpinAndWinEntryBanner(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "Spin & Win Up to ₹100",
+                                text = "Spin & Win Fun Coins",
                                 color = Color.White,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
@@ -2611,7 +2603,7 @@ fun SpinAndWinEntryBanner(
                                 color = Color(0xFFF59E0B)
                             ) {
                                 Text(
-                                    text = "FREE",
+                                    text = "FUN",
                                     color = Color.Black,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -2621,7 +2613,7 @@ fun SpinAndWinEntryBanner(
                         }
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Daily lucky wheel · Guaranteed coin prizes",
+                            text = "Daily lucky wheel · For entertainment & fun coins",
                             color = Color(0xFF94A3B8),
                             fontSize = 11.5.sp
                         )

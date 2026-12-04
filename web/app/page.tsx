@@ -26,8 +26,6 @@ export const metadata: Metadata = {
     "daily pay jobs near me",
     "same-day pay jobs",
     "daily wage work near me",
-    "home services khammam",
-    "home services hyderabad",
     "instant local hiring",
     "dutype app"
   ],
@@ -41,96 +39,79 @@ export const metadata: Metadata = {
   }
 };
 
-const FEATURED_SERVICES = [
+const FEATURED_JOB_PILLARS = [
   {
-    id: "clean_deep",
-    name: "House Sweeping & Deep Mopping",
-    category: "Cleaning",
-    offerPrice: 299,
-    mrp: 399,
-    discountPct: 25,
-    duration: "60 mins",
-    rating: "4.8 (1.2k)",
-    tag: "Bestseller",
+    id: "warehouse",
+    href: "/warehouse-jobs",
+    name: "Warehouse Picker, Packer & Loader",
+    category: "Warehouse",
+    payLabel: "₹600–₹900/day",
+    subLabel: "or ₹14,000–₹24,000/mo",
+    schedule: "Day & Night Shifts",
+    tag: "High Demand",
     badgeColor: "#dcfce7",
     textColor: "#15803d"
   },
   {
-    id: "ac_jet",
-    name: "AC Deep Clean & Filter Jet Wash",
-    category: "AC Repair",
-    offerPrice: 499,
-    mrp: 699,
-    discountPct: 28,
-    duration: "45 mins",
-    rating: "4.9 (3.4k)",
-    tag: "Summer Special",
+    id: "delivery",
+    href: "/delivery-jobs",
+    name: "Local Delivery & Parcel Rider",
+    category: "Delivery",
+    payLabel: "₹15,000–₹28,000/mo",
+    subLabel: "Same-day / weekly payouts",
+    schedule: "Full & Part-Time",
+    tag: "Urgent Hiring",
     badgeColor: "#e0f2fe",
     textColor: "#0369a1"
   },
   {
-    id: "elec_fan",
-    name: "Ceiling Fan / Switchboard Fix",
-    category: "Electrician",
-    offerPrice: 149,
-    mrp: 199,
-    discountPct: 25,
-    duration: "30 mins",
-    rating: "4.8 (980)",
-    tag: "Essential",
+    id: "helper",
+    href: "/helper-jobs",
+    name: "Shop, Retail & Operations Helper",
+    category: "Helper",
+    payLabel: "₹11,000–₹22,000/mo",
+    subLabel: "No resume required",
+    schedule: "Within 5–10 km",
+    tag: "0% Commission",
     badgeColor: "#fef3c7",
     textColor: "#b45309"
   },
   {
-    id: "plumb_tap",
-    name: "Tap Leakage & Blockage Clear",
-    category: "Plumber",
-    offerPrice: 149,
-    mrp: 199,
-    discountPct: 25,
-    duration: "30 mins",
-    rating: "4.7 (810)",
-    tag: "Quick Fix",
+    id: "driver",
+    href: "/driver-jobs",
+    name: "Personal & Commercial Drivers",
+    category: "Driving",
+    payLabel: "₹16,000–₹30,000/mo",
+    subLabel: "Direct employer phone call",
+    schedule: "Verified Employers",
+    tag: "Direct Hire",
     badgeColor: "#f1f5f9",
     textColor: "#475569"
   },
   {
-    id: "appl_ro",
-    name: "RO Water Purifier Service & Filter",
-    category: "Appliance",
-    offerPrice: 299,
-    mrp: 449,
-    discountPct: 33,
-    duration: "45 mins",
-    rating: "4.9 (1.1k)",
-    tag: "Popular",
+    id: "daily_wage",
+    href: "/daily-wage-jobs",
+    name: "Same-Day Shift & Event Support",
+    category: "Daily Wage",
+    payLabel: "₹500–₹1,200/day",
+    subLabel: "Cash or UPI after shift",
+    schedule: "Urgent Rings App",
+    tag: "Daily Payout",
     badgeColor: "#dcfce7",
     textColor: "#15803d"
   },
   {
-    id: "veh_wash",
-    name: "Car Foam Wash & Interior Vacuum",
-    category: "Vehicle Care",
-    offerPrice: 249,
-    mrp: 349,
-    discountPct: 28,
-    duration: "40 mins",
-    rating: "4.8 (640)",
-    tag: "Doorstep",
+    id: "security",
+    href: "/security-jobs",
+    name: "Security Guard & Housekeeping Staff",
+    category: "Security & Cleaning",
+    payLabel: "₹12,000–₹24,000/mo",
+    subLabel: "Homes, clinics, offices & PGs",
+    schedule: "Nearby Locations",
+    tag: "All India",
     badgeColor: "#f3e8ff",
     textColor: "#7e22ce"
   }
-];
-
-const SERVICE_CATEGORIES = [
-  { id: "cleaning", name: "Cleaning", icon: "sparkles", count: "12 services" },
-  { id: "ac", name: "AC Repair", icon: "wind", count: "8 services" },
-  { id: "electrician", name: "Electrician", icon: "zap", count: "14 services" },
-  { id: "plumber", name: "Plumber", icon: "droplet", count: "11 services" },
-  { id: "appliance", name: "Appliances", icon: "tv", count: "9 services" },
-  { id: "carpenter", name: "Carpenter", icon: "hammer", count: "7 services" },
-  { id: "painter", name: "Painting", icon: "brush", count: "6 services" },
-  { id: "vehicle", name: "Vehicle Wash", icon: "car", count: "5 services" }
 ];
 
 
@@ -207,23 +188,23 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqSchema).replace(/</g, "\\u003c") }}
       />
-      {/* HERO SECTION: Dual Pillar (Home Services + Local Work) */}
+      {/* HERO SECTION: Hyperlocal Daily Wage & Local Hiring */}
       <section className="discovery-intro" style={{ textAlign: "center", maxWidth: 960, margin: "0 auto" }}>
         <div className="discovery-context" style={{ justifyContent: "center" }}>
           <span className="section-label" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
-            <SiteIcon name="map-pin" /> NOW LIVE IN KHAMMAM &amp; HYDERABAD
+            <SiteIcon name="map-pin" /> ALL-INDIA HYPERLOCAL JOB MARKETPLACE
           </span>
-          <Link href={PLAY_STORE_URL} className="text-link" target="_blank" rel="noopener noreferrer">
-            Get ₹35 Off First Booking <SiteIcon name="arrow-up-right" />
-          </Link>
+          <a href="https://jobs.dutype.in" target="_blank" rel="noopener noreferrer" className="text-link">
+            Govt &amp; PSU Alerts at jobs.dutype.in <SiteIcon name="arrow-up-right" />
+          </a>
         </div>
 
         <h1 style={{ fontSize: "clamp(2rem, 5vw, 3.2rem)", fontWeight: 800, lineHeight: 1.15, margin: "16px 0 12px" }}>
-          Expert Home Services. <br />
-          <span style={{ color: "#087f68" }}>Delivered in 60 Minutes.</span>
+          Daily Wage Work &amp; Local Jobs. <br />
+          <span style={{ color: "#087f68" }}>Direct Hiring Near You.</span>
         </h1>
         <p style={{ fontSize: "clamp(1rem, 2vw, 1.2rem)", color: "#475569", maxWidth: 680, margin: "0 auto 24px" }}>
-          Doorstep cleaning, AC repair, electricians, and plumbers by verified pros with upfront fixed pricing. Plus, instant local hiring for shops, offices, and homes.
+          Find verified warehouse shifts, delivery riders, drivers, helpers, and shop staff jobs within 5–10 km. Free for workers with 0% commission.
         </p>
 
         {/* Dual Primary CTA */}
@@ -243,10 +224,10 @@ export default function HomePage() {
               borderRadius: 8
             }}
           >
-            <SiteIcon name="smartphone" /> Book on DutyPe App <SiteIcon name="arrow-up-right" />
+            <SiteIcon name="smartphone" /> Find Jobs on DutyPe App <SiteIcon name="arrow-up-right" />
           </a>
           <Link
-            href="/jobs"
+            href="/employer/post-job"
             className="button ghost"
             style={{
               display: "inline-flex",
@@ -258,37 +239,160 @@ export default function HomePage() {
               borderRadius: 8
             }}
           >
-            Find Local Jobs <SiteIcon name="arrow-right" />
+            Hire Local Staff <SiteIcon name="arrow-right" />
           </Link>
         </div>
 
         {/* Assurance Pills */}
         <div className="discovery-assurances" style={{ justifyContent: "center" }}>
-          <span><SiteIcon name="check" /> 60-min doorstep arrival</span>
-          <span><SiteIcon name="shield-check" /> 100% Police &amp; Skill Checked</span>
-          <span><SiteIcon name="check" /> Pay after work is done</span>
-          <span><SiteIcon name="users" /> 0% commission on jobs</span>
+          <span><SiteIcon name="check" /> 100% Free for Workers</span>
+          <span><SiteIcon name="shield-check" /> Verified Local Employers</span>
+          <span><SiteIcon name="check" /> Direct Phone &amp; WhatsApp Contact</span>
+          <span><SiteIcon name="users" /> 0% Commission or Middlemen</span>
         </div>
       </section>
 
-      {/* POPULAR HOME SERVICES (Urban Company / Pronto Style Showcase) */}
+      {/* SUBDOMAIN JOB PORTALS SHOWCASE (#10) */}
+      <section className="discovery-section" style={{ marginTop: 22 }}>
+        <div className="discovery-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+          <div>
+            <span className="section-label" style={{ color: "#087f68", fontWeight: 700 }}>DUTYPE LIVE JOB PORTALS NETWORK</span>
+            <h2 style={{ fontSize: "1.65rem", fontWeight: 800, margin: "4px 0 0" }}>Explore Our Govt &amp; Direct HR Job Subdomains</h2>
+            <p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 14 }}>
+              Dedicated portals for State &amp; Central Sarkari Naukri, Admit Cards, Exam Tools, and Direct Factory HR Hiring.
+            </p>
+          </div>
+          <Link href="/visitors" className="text-link" style={{ fontWeight: 700 }}>
+            Live Subdomain Visitor Counter <SiteIcon name="arrow-right" />
+          </Link>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+          <a
+            href="https://jobs.dutype.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              background: "#f8fafc",
+              borderRadius: 14,
+              border: "1.5px solid #cbd5e1",
+              padding: 18,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: 10,
+              textDecoration: "none"
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <span style={{ background: "#0A2540", color: "#ffffff", fontSize: 11, fontWeight: 800, padding: "3px 9px", borderRadius: 999 }}>
+                  jobs.dutype.in
+                </span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#dc2626" }}>ALL INDIA · 28 STATES</span>
+              </div>
+              <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0f172a", margin: "0 0 6px" }}>
+                State &amp; Central Govt Job Alerts
+              </h3>
+              <p style={{ fontSize: 13, color: "#475569", margin: 0, lineHeight: 1.5 }}>
+                TSPSC, APPSC, SSC, UPSC, RRB Railway, Bank, Police &amp; 10th/12th Pass Sarkari notifications with direct Apply links.
+              </p>
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: "#087f68", display: "inline-flex", alignItems: "center", gap: 4 }}>
+              Open jobs.dutype.in <SiteIcon name="arrow-up-right" />
+            </div>
+          </a>
+
+          <a
+            href="https://govtjobsalerts.dutype.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              background: "#eff6ff",
+              borderRadius: 14,
+              border: "1.5px solid #bfdbfe",
+              padding: 18,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: 10,
+              textDecoration: "none"
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <span style={{ background: "#046BD2", color: "#ffffff", fontSize: 11, fontWeight: 800, padding: "3px 9px", borderRadius: 999 }}>
+                  govtjobsalerts.dutype.in
+                </span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#1d4ed8" }}>UPDATES &amp; TOOLS</span>
+              </div>
+              <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0f172a", margin: "0 0 6px" }}>
+                GovtJobAlerts, Results &amp; Exam Calculators
+              </h3>
+              <p style={{ fontSize: 13, color: "#334155", margin: 0, lineHeight: 1.5 }}>
+                New Updates, Upcoming Forms, Admit Cards, Sarkari Results plus Age Calculator, Marks Calculator &amp; Photo Compressor.
+              </p>
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: "#046BD2", display: "inline-flex", alignItems: "center", gap: 4 }}>
+              Open govtjobsalerts.dutype.in <SiteIcon name="arrow-up-right" />
+            </div>
+          </a>
+
+          <a
+            href="https://jobalerts.dutype.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              background: "#fefce8",
+              borderRadius: 14,
+              border: "1.5px solid #fde68a",
+              padding: 18,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: 10,
+              textDecoration: "none"
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <span style={{ background: "#0B2340", color: "#FFD54F", fontSize: 11, fontWeight: 800, padding: "3px 9px", borderRadius: 999 }}>
+                  jobalerts.dutype.in
+                </span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#15803d" }}>DIRECT HR · 0% FEE</span>
+              </div>
+              <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0f172a", margin: "0 0 6px" }}>
+                Direct HR Factory, ITI &amp; Company Jobs
+              </h3>
+              <p style={{ fontSize: 13, color: "#334155", margin: 0, lineHeight: 1.5 }}>
+                Call HR directly for Helper, CNC Operator, ITI Trainee, Diploma, Packing Boy &amp; Warehouse ON-ROLL plant jobs.
+              </p>
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: "#b45309", display: "inline-flex", alignItems: "center", gap: 4 }}>
+              Open jobalerts.dutype.in <SiteIcon name="arrow-up-right" />
+            </div>
+          </a>
+        </div>
+      </section>
+
+      {/* POPULAR LOCAL JOB CATEGORIES */}
       <section className="discovery-section" style={{ marginTop: 24 }}>
         <div className="discovery-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>
           <div>
-            <span className="section-label" style={{ color: "#087f68", fontWeight: 700 }}>VERIFIED DOORSTEP PROFESSIONALS</span>
-            <h2 style={{ fontSize: "1.75rem", fontWeight: 800, margin: "4px 0 0" }}>Trending Home Services</h2>
-            <p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 14 }}>Transparent fixed rates · Real MRP discounts · Zero surprise inspection charges</p>
+            <span className="section-label" style={{ color: "#087f68", fontWeight: 700 }}>HYPERLOCAL WORK OPPORTUNITIES</span>
+            <h2 style={{ fontSize: "1.75rem", fontWeight: 800, margin: "4px 0 0" }}>In-Demand Local Jobs &amp; Daily Shifts</h2>
+            <p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 14 }}>Transparent wages · No resume needed · Direct employer contact in the DutyPe app</p>
           </div>
-          <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="text-link" style={{ fontWeight: 600 }}>
-            View all 80+ services in app <SiteIcon name="arrow-up-right" />
-          </a>
+          <Link href="/jobs" className="text-link" style={{ fontWeight: 600 }}>
+            Browse all categories <SiteIcon name="arrow-right" />
+          </Link>
         </div>
 
-        {/* Service Cards Grid */}
+        {/* Job Role Cards Grid */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}>
-          {FEATURED_SERVICES.map((svc) => (
+          {FEATURED_JOB_PILLARS.map((role) => (
             <div
-              key={svc.id}
+              key={role.id}
               style={{
                 background: "#ffffff",
                 borderRadius: 14,
@@ -304,46 +408,41 @@ export default function HomePage() {
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                   <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, color: "#64748b" }}>
-                    {svc.category}
+                    {role.category}
                   </span>
                   <span
                     style={{
-                      background: svc.badgeColor,
-                      color: svc.textColor,
+                      background: role.badgeColor,
+                      color: role.textColor,
                       fontSize: 10.5,
                       fontWeight: 700,
                       padding: "2px 8px",
                       borderRadius: 999
                     }}
                   >
-                    {svc.tag}
+                    {role.tag}
                   </span>
                 </div>
 
                 <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: "0 0 6px", lineHeight: 1.3 }}>
-                  {svc.name}
+                  {role.name}
                 </h3>
 
                 <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, color: "#64748b", marginBottom: 14 }}>
-                  <span>★ {svc.rating}</span>
+                  <span>{role.schedule}</span>
                   <span>•</span>
-                  <span>⏱ {svc.duration}</span>
+                  <span>{role.subLabel}</span>
                 </div>
               </div>
 
               <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                    <span style={{ fontSize: 19, fontWeight: 800, color: "#0f172a" }}>₹{svc.offerPrice}</span>
-                    <span style={{ fontSize: 13, color: "#94a3b8", textDecoration: "line-through" }}>₹{svc.mrp}</span>
-                  </div>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: "#16a34a" }}>{svc.discountPct}% OFF</span>
+                  <span style={{ fontSize: 16, fontWeight: 800, color: "#0f172a" }}>{role.payLabel}</span>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#16a34a" }}>0% Worker Fee</div>
                 </div>
 
-                <a
-                  href={PLAY_STORE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href={role.href}
                   style={{
                     background: "#0f172a",
                     color: "#ffffff",
@@ -356,8 +455,8 @@ export default function HomePage() {
                     gap: 4
                   }}
                 >
-                  Book Pro
-                </a>
+                  View Roles
+                </Link>
               </div>
             </div>
           ))}
@@ -368,8 +467,8 @@ export default function HomePage() {
       <section style={{ background: "#ffffff", borderRadius: 16, border: "1px solid #e2e8f0", padding: clampPad, margin: "24px 0" }}>
         <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 28px" }}>
           <span className="section-label" style={{ color: "#087f68", fontWeight: 700 }}>THE DUTYPE PROMISE</span>
-          <h2 style={{ fontSize: "1.8rem", fontWeight: 800, margin: "6px 0 8px" }}>Why 50,000+ Families Choose DutyPe</h2>
-          <p style={{ color: "#64748b", fontSize: 14, margin: 0 }}>Built for reliability, speed, and safety in every neighbourhood.</p>
+          <h2 style={{ fontSize: "1.8rem", fontWeight: 800, margin: "6px 0 8px" }}>Built for Local Workers &amp; Neighbourhood Businesses</h2>
+          <p style={{ color: "#64748b", fontSize: 14, margin: 0 }}>Fast, voice-friendly hiring in English, Telugu, and Hindi across India.</p>
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 20 }}>
@@ -377,32 +476,32 @@ export default function HomePage() {
             <div style={{ width: 40, height: 40, borderRadius: 10, background: "#ecfdf5", color: "#087f68", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, marginBottom: 12, fontWeight: 800 }}>
               ⚡
             </div>
-            <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>60-Min Doorstep Dispatch</h3>
-            <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5, margin: 0 }}>Need help right now? Our nearest verified partner reaches your home in under an hour.</p>
+            <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>Instant Urgent Hiring Alerts</h3>
+            <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5, margin: 0 }}>Urgent shifts within 5–10 km notify nearby available workers immediately.</p>
           </div>
 
           <div style={{ padding: 12 }}>
             <div style={{ width: 40, height: 40, borderRadius: 10, background: "#f0fdf4", color: "#16a34a", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, marginBottom: 12 }}>
               🛡️
             </div>
-            <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>100% Police &amp; Skill Checked</h3>
-            <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5, margin: 0 }}>Government Aadhaar verification, background checks, and physical skill tests before approval.</p>
+            <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>Zero Worker Fees</h3>
+            <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5, margin: 0 }}>Workers browse, apply, and call employers completely free — never pay to get a job.</p>
           </div>
 
           <div style={{ padding: 12 }}>
             <div style={{ width: 40, height: 40, borderRadius: 10, background: "#eff6ff", color: "#0284c7", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, marginBottom: 12 }}>
               🏷️
             </div>
-            <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>Fixed Upfront Pricing</h3>
-            <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5, margin: 0 }}>No haggling or surprise extra bills. What you see on the screen is exactly what you pay.</p>
+            <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>Transparent Salary &amp; Shift Terms</h3>
+            <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5, margin: 0 }}>Every job lists exact pay range, shift timings, and area before you apply.</p>
           </div>
 
           <div style={{ padding: 12 }}>
             <div style={{ width: 40, height: 40, borderRadius: 10, background: "#fef3c7", color: "#b45309", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, marginBottom: 12 }}>
-              💳
+              📞
             </div>
-            <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>Pay Only After Service</h3>
-            <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5, margin: 0 }}>Inspect the work first. Pay seamlessly via UPI, QR, or cash only when you are 100% satisfied.</p>
+            <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>Direct Phone &amp; Voice Assistance</h3>
+            <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5, margin: 0 }}>Employers post by voice in 60 seconds and speak directly with nearby candidates.</p>
           </div>
         </div>
       </section>
@@ -544,8 +643,8 @@ export default function HomePage() {
       <section className="app-band" aria-labelledby="app-heading" style={{ background: "#0f172a", color: "#ffffff", borderRadius: 16 }}>
         <Image src="/dutype-logo.webp" alt="DutyPe Android app" width={72} height={72} style={{ borderRadius: 16 }} />
         <div>
-          <h2 id="app-heading" style={{ color: "#ffffff" }}>A world of local services &amp; jobs. In your pocket.</h2>
-          <p style={{ color: "#94a3b8" }}>DutyPe for Android. Always nearby, always verified.</p>
+          <h2 id="app-heading" style={{ color: "#ffffff" }}>Local jobs &amp; daily wage shifts. In your pocket.</h2>
+          <p style={{ color: "#94a3b8" }}>DutyPe for Android. Always nearby, 100% free for workers.</p>
         </div>
         <a href={PLAY_STORE_URL} className="button ghost" target="_blank" rel="noopener noreferrer" style={{ borderColor: "#ffffff", color: "#ffffff" }}>
           <SiteIcon name="smartphone" /> Get Google Play App <SiteIcon name="arrow-up-right" />

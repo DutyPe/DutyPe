@@ -149,6 +149,8 @@ fun EmployerMainScreen(
         "employer_history",
         Routes.EMPLOYER_REFER_EARN,
         Routes.GUIDELINES,
+        Routes.SPIN_AND_WIN,
+        Routes.PROMO_SHOWCASE
     )
     
     // Check if current route should hide bottom bar
@@ -654,6 +656,20 @@ fun EmployerMainScreen(
                         val showcaseId = backStackEntry.arguments?.getString("showcaseId") ?: "active_campaign"
                         com.example.dutype.components.PromoShowcaseScreen(
                             showcaseId = showcaseId,
+                            navController = navController
+                        )
+                    }
+
+                    // Spin & Win Viral Wheel for Employer
+                    composable(
+                        route = Routes.SPIN_AND_WIN,
+                        deepLinks = listOf(
+                            androidx.navigation.navDeepLink { uriPattern = "android-app://androidx.navigation/spin_and_win" },
+                            androidx.navigation.navDeepLink { uriPattern = "dutype://spin_and_win" },
+                            androidx.navigation.navDeepLink { uriPattern = "dutype://employer/spin_and_win" }
+                        )
+                    ) {
+                        com.example.dutype.worker.screens.SpinAndWinScreen(
                             navController = navController
                         )
                     }

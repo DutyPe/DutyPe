@@ -732,8 +732,8 @@ private fun JobsList(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-    val prewarmedInFeedAd = com.example.dutype.ads.rememberDutyPePrewarmedAd(
-        adUnitId = com.example.dutype.ads.AdMobConfig.BANNER_AD_UNIT_ID
+    val prewarmedVideoAd = com.example.dutype.ads.rememberDutyPeVideoAd(
+        adUnitId = com.example.dutype.ads.AdMobConfig.EARNINGS_AD_UNIT_ID
     )
     val inputs by rememberUpdatedState(
         LoadMoreInputs(
@@ -791,11 +791,13 @@ private fun JobsList(
                     }
                 }
 
-                // Native in-feed ad banner inserted every 4th job card for optimal fill & visibility
-                if ((index + 1) % 4 == 0 && index < jobs.size - 1) {
-                    item(key = "infeed_ad_${index + 1}", contentType = "infeed_ad") {
-                        val adToUse = if (index + 1 == 4) prewarmedInFeedAd else null
-                        com.example.dutype.ads.DutyPeInFeedAdCard(prewarmedAdView = adToUse)
+                // Real AdMob video ad cards inserted cleanly after every 5 job cards
+                if ((index + 1) % 5 == 0) {
+                    val slotPos = index + 1
+                    item(key = "infeed_video_ad_$slotPos", contentType = "infeed_video_ad") {
+                        com.example.dutype.ads.DutyPeVideoAdCard(
+                            prewarmedAdView = if (slotPos == 5) prewarmedVideoAd else null
+                        )
                     }
                 }
             }

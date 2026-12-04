@@ -92,8 +92,22 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow get: if signedIn();
-      allow create, update: if isSelf(uid);
+      allow get: if isSelf(uid);
+      allow create: if isSelf(uid) &&
+        !request.resource.data.keys().hasAny([
+          'admin', 'isAdmin', 'roles', 'subscription', 'credits', 'wallet', 'referralStats',
+          'freePlatformBooking', 'vipFreeBooking', 'blocked', 'verified',
+          'grantedFreeJobPosts', 'referralFreePosts', 'referralFreePostsUntil',
+          'freeJobPostsUsed', 'freeUrgentPostsUsed', 'aiTrialUsed'
+        ]);
+      allow update: if isSelf(uid) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'admin', 'isAdmin', 'roles', 'subscription', 'credits', 'wallet', 'referralStats',
+          'freePlatformBooking', 'vipFreeBooking', 'blocked', 'verified',
+          'grantedFreeJobPosts', 'referralFreePosts', 'referralFreePostsUntil',
+          'freeJobPostsUsed', 'freeUrgentPostsUsed', 'aiTrialUsed'
+        ]) &&
+        (!('role' in resource.data) || request.resource.data.role == resource.data.role);
     }
 
     match /worker_profiles/{uid} {
@@ -134,7 +148,18 @@ service cloud.firestore {
     // Private: phone, address and billing. Others see employer_cards.
     match /employer_profiles/{uid} {
       allow get: if isSelf(uid);
-      allow create, update: if isSelf(uid);
+      allow create: if isSelf(uid) &&
+        !request.resource.data.keys().hasAny([
+          'subscription', 'grantedFreeJobPosts', 'freeJobPostsUsed', 'freeUrgentPostsUsed',
+          'referralFreePosts', 'referralFreePostsUntil', 'freeContactUnlocks',
+          'verified', 'rating', 'ratingCount', 'totalHires', 'blocked', 'aiTrialUsed'
+        ]);
+      allow update: if isSelf(uid) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'subscription', 'grantedFreeJobPosts', 'freeJobPostsUsed', 'freeUrgentPostsUsed',
+          'referralFreePosts', 'referralFreePostsUntil', 'freeContactUnlocks',
+          'verified', 'rating', 'ratingCount', 'totalHires', 'blocked', 'aiTrialUsed'
+        ]);
 
       // Workers whose phone this employer revealed (server-written).
       match /unlocks/{workerId} {
@@ -281,6 +306,23 @@ service cloud.firestore {
     }
 
     match /promo_showcases/{showcaseId} {
+      allow get, list: if true;
+    }
+
+    match /employer_supporters/{uid} {
+      allow get, list: if true;
+    }
+
+    // ───────────────────────── Web Job Portals ─────────────────────────
+    match /portal_govt_jobs/{jobHash} {
+      allow get, list: if true;
+    }
+
+    match /portal_direct_jobs/{jobHash} {
+      allow get, list: if true;
+    }
+
+    match /portal_scrape_meta/{docId} {
       allow get, list: if true;
     }
 

@@ -70,7 +70,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Engineering
-import androidx.compose.material.icons.filled.HomeRepairService
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -116,8 +115,6 @@ private val WorkerIconBg = Color(0xFFECFDF5)
 private val WorkerIconTint = Color(0xFF10B981)
 private val EmployerIconBg = Color(0xFFEFF6FF)
 private val EmployerIconTint = Color(0xFF2563EB)
-private val ServicesIconBg = Color(0xFFF5F3FF)
-private val ServicesIconTint = Color(0xFF7C3AED)
 
 @Composable
 fun SelectRoleScreen(
@@ -300,53 +297,29 @@ fun SelectRoleScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Box(modifier = Modifier.cascadeEnter(index = 3)) {
-                RoleSelectCard(
-                    icon = Icons.Default.HomeRepairService,
-                    title = stringResource(R.string.select_role_home_services),
-                    subtitle = stringResource(R.string.select_role_home_services_desc),
-                    iconBg = ServicesIconBg.bg(),
-                    iconTint = ServicesIconTint.fg(),
-                    selected = selectedRole == "SERVICES",
-                    accentColor = Color(0xFF8B5CF6),
-                    onClick = { selectedRole = "SERVICES" }
-                )
-            }
-
             Spacer(modifier = Modifier.weight(0.85f))
 
             val buttonText = when (selectedRole) {
-                "WORKER" -> when (LocaleHelper.getLanguage(context)) {
-                    LocaleHelper.LANGUAGE_TELUGU -> "ఉద్యోగాలను అన్వేషించండి"
-                    LocaleHelper.LANGUAGE_HINDI -> "नौकरियां खोजें"
-                    else -> "Explore Jobs"
-                }
                 "EMPLOYER" -> when (LocaleHelper.getLanguage(context)) {
                     LocaleHelper.LANGUAGE_TELUGU -> "అభ్యర్థులను అన్వేషించండి"
                     LocaleHelper.LANGUAGE_HINDI -> "उम्मीदवार खोजें"
                     else -> "Explore Candidates"
                 }
                 else -> when (LocaleHelper.getLanguage(context)) {
-                    LocaleHelper.LANGUAGE_TELUGU -> "ఇంటి సర్వీసులను చూడండి"
-                    LocaleHelper.LANGUAGE_HINDI -> "होम सर्विसेज देखें"
-                    else -> "Explore Home Services"
+                    LocaleHelper.LANGUAGE_TELUGU -> "ఉద్యోగాలను అన్వేషించండి"
+                    LocaleHelper.LANGUAGE_HINDI -> "नौकरियां खोजें"
+                    else -> "Explore Jobs"
                 }
             }
 
-            Box(modifier = Modifier.cascadeEnter(index = 4)) {
+            Box(modifier = Modifier.cascadeEnter(index = 3)) {
                 ContinueButton(
                     onClick = {
                         if (!isNavigating) {
                             applyRole(selectedRole, asGuest = true)
                         }
                     },
-                    accentColor = when (selectedRole) {
-                        "WORKER" -> Color(0xFF10B981)
-                        "EMPLOYER" -> Color(0xFF2563EB)
-                        else -> Color(0xFF8B5CF6)
-                    },
+                    accentColor = if (selectedRole == "EMPLOYER") Color(0xFF2563EB) else Color(0xFF10B981),
                     buttonText = buttonText
                 )
             }

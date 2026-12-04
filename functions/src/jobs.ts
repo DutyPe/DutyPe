@@ -204,14 +204,10 @@ function chargeForPost(
     });
     return "free";
   }
-  const freeUsed = Number(employer.data[EmployerProfiles.FREE_JOB_POSTS_USED] || 0);
-  if (freeUsed < 1) {
-    tx.update(employer.ref, {
-      [EmployerProfiles.FREE_JOB_POSTS_USED]: FieldValue.increment(1),
-    });
-    return "free";
-  }
-  fail("resource-exhausted", "Your 1 free job post has been used. Please subscribe to an Employer Plan (from just ₹19) to post more jobs & contact workers.");
+  fail(
+    "resource-exhausted",
+    "Free job posting is disabled. Choose any custom amount (from ₹1+) to publish your job and spotlight your business on Employer Home."
+  );
 }
 
 interface TodayPost { title: string; category: string; lat: number; lng: number; status: string }

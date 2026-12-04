@@ -14,7 +14,7 @@ import * as admin from "firebase-admin";
 import { onCallSecured } from "./secure-callable";
 import { fail, obj, str } from "./lib/input";
 import { ai, cleanDraft, missingFields, refundAi, useAi, LOCKED, FORM, FREE_AI_TRIAL } from "./ai-hiring";
-import { Applications, CATEGORY_KEYS, EmployerProfiles, Idempotency, InstantRequests, Jobs } from "./schema";
+import { Applications, CATEGORY_KEYS, EmployerProfiles, InstantRequests, Jobs } from "./schema";
 import { referralPostsLeft } from "./lib/referral-posts";
 import { urgentPayProblem, vacancyPayProblem } from "./lib/pay-rules";
 import { AZURE_COSMOS_SECRET, AZURE_OPENAI_SECRET, CosmosContainers, cosmosAdd } from "./lib/azure";
@@ -26,9 +26,9 @@ const LANG_NAME: Record<Lang, string> = { en: "simple English", te: "simple Telu
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const URGENT_WINDOWS = ["right_now", "within_1_hour", "today", "tomorrow"];
-/** Same limits as jobs.ts / instant.ts (free posts per day, free urgent posts in total). */
-const FREE_JOB_POSTS_PER_DAY = 3;
-const FREE_URGENT_POSTS = 3;
+/** Same lifetime free limits as jobs.ts / instant.ts (1 free job post, 1 free urgent post). */
+const LIFETIME_FREE_JOB_POSTS = 1;
+const FREE_URGENT_POSTS = 1;
 
 export interface Facts {
   employerName: string;
@@ -56,13 +56,11 @@ const ms = (v: unknown) => (v as admin.firestore.Timestamp | undefined)?.toMilli
 export async function employerFacts(uid: string): Promise<Facts> {
   const S = EmployerProfiles.Subscription;
   const nowMs = Date.now();
-  const day = new Date(nowMs + IST_OFFSET_MS).toISOString().slice(0, 10);
-  const [profile, jobsSnap, appsSnap, urgentSnap, quota] = await Promise.all([
+  const [profile, jobsSnap, appsSnap, urgentSnap] = await Promise.all([
     db.collection(EmployerProfiles.COLLECTION).doc(uid).get(),
     db.collection(Jobs.COLLECTION).where(Jobs.EMPLOYER_ID, "==", uid).orderBy(Jobs.CREATED_AT, "desc").limit(20).get(),
     db.collection(Applications.COLLECTION).where(Applications.EMPLOYER_ID, "==", uid).orderBy(Applications.CREATED_AT, "desc").limit(100).get(),
     db.collection(InstantRequests.COLLECTION).where(InstantRequests.EMPLOYER_ID, "==", uid).orderBy(InstantRequests.CREATED_AT, "desc").limit(10).get(),
-    db.collection(Idempotency.COLLECTION).doc(`postQuota_${uid}_${day}`).get(),
   ]);
   const now = Date.now();
   const todayStart = Math.floor((now + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS;
@@ -93,7 +91,10 @@ export async function employerFacts(uid: string): Promise<Facts> {
       planId: String(sub[S.PLAN_ID] || "NONE"),
       active,
       expiresInDays: active && expiresAt ? Math.max(0, Math.ceil((expiresAt - nowMs) / DAY_MS)) : null,
-      freeJobPostsLeftToday: Math.max(0, FREE_JOB_POSTS_PER_DAY - Number(quota.get(Idempotency.RESULT) || 0)),
+      freeJobPostsLeftToday: Math.max(
+        0,
+        LIFETIME_FREE_JOB_POSTS - Number(profile.get(EmployerProfiles.FREE_JOB_POSTS_USED) || 0),
+      ) + Number(profile.get("grantedFreeJobPosts") || 0),
       freeUrgentPostsLeft: Math.max(0, FREE_URGENT_POSTS - Number(profile.get(EmployerProfiles.FREE_URGENT_POSTS_USED) || 0)),
       referralFreePosts: referralPostsLeft(profile.data(), nowMs),
     },

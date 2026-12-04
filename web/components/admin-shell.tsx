@@ -94,7 +94,7 @@ const adminSections: Array<{ label: string; links: AdminLink[] }> = [
       { href: "/admin/referral-stats", label: "Referral Stats", icon: BarChart3, summary: "Referral analytics and reward audits." },
       { href: "/admin/referral-codes", label: "Referral Codes", icon: Ticket, summary: "Code management and usage." },
       { href: "/admin/referral-config", label: "Referral Config", icon: Sliders, summary: "Set reward amounts and limits." },
-      { href: "/admin/promotional-banners", label: "Promotional Banners", icon: Sparkles, summary: "Design promotional banners for Worker Home & Employer Home." },
+      { href: "/admin/promotional-banners", label: "Banners & Announcements", icon: Megaphone, summary: "Design home promotional banners, broadcast announcements & brand showcases." },
       { href: "/admin/marketing", label: "Marketing Hub", icon: Rocket, summary: "Campaign assets, SEO & playbooks." },
       { href: "/admin/field-leads", label: "Field Registrations", icon: Users, summary: "Umbrella-desk agents, leads and joins." },
       { href: "/admin/hungr", label: "Hungr Pre-Orders", icon: Utensils, summary: "Waitlist responses, breakfast demand & Khammam locality heatmap." }
@@ -112,7 +112,6 @@ const adminSections: Array<{ label: string; links: AdminLink[] }> = [
     links: [
       { href: "/admin/app-update", label: "App Update", icon: Smartphone, summary: "Control Android OTA update prompts." },
       { href: "/admin/notifications", label: "Push Notifications", icon: Bell, summary: "Campaign sends and delivery logs." },
-      { href: "/admin/announcements", label: "Announcements", icon: Megaphone, summary: "Broadcast messages in-app." },
       { href: "/admin/dynamic-config", label: "Dynamic Config", icon: Settings, summary: "Feature flags, launcher icons & configs." },
       { href: "/admin/feedback", label: "Feedback", icon: MessageSquare, summary: "In-app feedback (Azure)." },
       { href: "/admin/ai-logs", label: "DutyPe AI Logs", icon: Sparkles, summary: "Employer questions and AI replies (Azure)." },

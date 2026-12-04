@@ -26,7 +26,7 @@ class PromoShowcaseRepository @Inject constructor(
                 }
                 val list = snapshot?.documents.orEmpty().mapNotNull { doc ->
                     parseShowcase(doc)
-                }
+                }.filter { it.active }
                 trySend(list)
             }
         awaitClose { listener.remove() }

@@ -55,6 +55,7 @@ async function fulfillPayment(uid, orderId, paymentId) {
         const type = String(orderSnap.get("type") || "SUBSCRIPTION");
         const planId = String(orderSnap.get("planId") || "");
         const amountPaise = Number(orderSnap.get("amountPaise") || 0);
+        const customShopName = String(orderSnap.get("shopName") || "").trim();
         if (amountPaise <= 0) {
             throw new Error("Invalid order amount");
         }
@@ -64,31 +65,68 @@ async function fulfillPayment(uid, orderId, paymentId) {
             status: "PAID",
             verifiedAt: Timestamp.now(),
         });
-        if (type === "SUBSCRIPTION") {
-            const plan = await (0, subscriptions_1.planById)(planId);
-            if (!plan)
-                throw new Error("Plan not found: " + planId);
+        if (type === "SUBSCRIPTION" || type === "CUSTOM_EMPLOYER_PLAN") {
+            const amountRupees = Math.max(1, Math.round(amountPaise / 100));
+            let effectivePlanId = planId;
+            let jobsToAdd = 1;
+            let unlocksToAdd = 5;
+            let validityDays = 30;
+            let includeAi = false;
+            let aiPerDay = 0;
+            if (type === "CUSTOM_EMPLOYER_PLAN") {
+                effectivePlanId = `custom_${amountRupees}`;
+                jobsToAdd = amountRupees >= 499 ? 30 : amountRupees >= 99 ? 8 : amountRupees >= 49 ? 3 : 1;
+                unlocksToAdd = amountRupees >= 499 ? 100 : amountRupees >= 99 ? 50 : amountRupees >= 49 ? 25 : 5;
+                validityDays = amountRupees >= 99 ? 45 : 30;
+                includeAi = amountRupees >= 19;
+                aiPerDay = amountRupees >= 99 ? 50 : amountRupees >= 19 ? 10 : 0;
+            }
+            else {
+                const plan = await (0, subscriptions_1.planById)(planId);
+                if (!plan)
+                    throw new Error("Plan not found: " + planId);
+                effectivePlanId = plan.id;
+                jobsToAdd = plan.jobs || 1;
+                unlocksToAdd = plan.instantUnlocks || 0;
+                validityDays = plan.validityDays || 30;
+                includeAi = plan.ai === true;
+                aiPerDay = includeAi ? (plan.aiPerDay || 100) : 0;
+            }
             const S = schema_1.EmployerProfiles.Subscription;
             const empRef = db.collection(schema_1.EmployerProfiles.COLLECTION).doc(uid);
+            const empSnap = await tx.get(empRef);
             tx.set(empRef, {
                 [schema_1.EmployerProfiles.SUBSCRIPTION]: {
-                    [S.PLAN_ID]: plan.id,
+                    [S.PLAN_ID]: effectivePlanId,
                     [S.STATUS]: "ACTIVE",
                     [S.START_AT]: Timestamp.fromMillis(now),
-                    [S.EXPIRES_AT]: Timestamp.fromMillis(now + (plan.validityDays || 30) * DAY_MS),
+                    [S.EXPIRES_AT]: Timestamp.fromMillis(now + validityDays * DAY_MS),
                     [S.CREDITS]: {
-                        [S.CREDITS_NORMAL]: FieldValue.increment(plan.jobs || 0),
-                        [S.CREDITS_INSTANT]: FieldValue.increment(plan.instantUnlocks || 0),
+                        [S.CREDITS_NORMAL]: FieldValue.increment(jobsToAdd),
+                        [S.CREDITS_INSTANT]: FieldValue.increment(unlocksToAdd),
                     },
-                    [S.AI]: plan.ai === true,
-                    [S.AI_PER_DAY]: plan.ai === true ? (plan.aiPerDay || 100) : 0,
+                    [S.AI]: includeAi,
+                    [S.AI_PER_DAY]: aiPerDay,
                 },
+            }, { merge: true });
+            const businessName = customShopName ||
+                String(empSnap.get(schema_1.EmployerProfiles.BUSINESS_NAME) || "").trim() ||
+                String(empSnap.get(schema_1.EmployerProfiles.OWNER_NAME) || "").trim() ||
+                "Verified Employer";
+            const area = String(empSnap.get(schema_1.EmployerProfiles.AREA) || empSnap.get(schema_1.EmployerProfiles.ADDRESS) || "India").trim();
+            tx.set(db.collection("employer_supporters").doc(uid), {
+                uid,
+                name: businessName,
+                city: area,
+                totalPaidRupees: FieldValue.increment(amountRupees),
+                lastPaidRupees: amountRupees,
+                updatedAt: Timestamp.now(),
             }, { merge: true });
             const paymentRecordRef = db.collection(schema_1.SubscriptionPayments.COLLECTION).doc(paymentId);
             tx.set(paymentRecordRef, {
                 [schema_1.SubscriptionPayments.EMPLOYER_ID]: uid,
-                [schema_1.SubscriptionPayments.PLAN_ID]: plan.id,
-                [schema_1.SubscriptionPayments.AMOUNT_PAISE]: plan.pricePaise,
+                [schema_1.SubscriptionPayments.PLAN_ID]: effectivePlanId,
+                [schema_1.SubscriptionPayments.AMOUNT_PAISE]: amountPaise,
                 [schema_1.SubscriptionPayments.UPI_ID_USED]: "RAZORPAY_GATEWAY",
                 [schema_1.SubscriptionPayments.UTR_NUMBER]: paymentId,
                 [schema_1.SubscriptionPayments.STATUS]: "VERIFIED",
@@ -97,7 +135,7 @@ async function fulfillPayment(uid, orderId, paymentId) {
                 paymentMethod: "RAZORPAY",
                 orderId,
             });
-            return { ok: true, status: "ACTIVE", planId: plan.id, orderId, paymentId };
+            return { ok: true, status: "ACTIVE", planId: effectivePlanId, orderId, paymentId };
         }
         else {
             // WALLET DEPOSIT
@@ -157,12 +195,20 @@ exports.createRazorpayOrder = (0, secure_callable_1.onCallSecured)({ enforceAppC
     if (!uid)
         (0, input_1.fail)("unauthenticated", "Authentication required");
     const data = (0, input_1.obj)(raw);
-    const type = (0, input_1.str)(data, "type", { max: 30, optional: true }) || "SUBSCRIPTION"; // SUBSCRIPTION | WALLET
+    const type = (0, input_1.str)(data, "type", { max: 30, optional: true }) || "SUBSCRIPTION"; // SUBSCRIPTION | CUSTOM_EMPLOYER_PLAN | WALLET
     const planId = (0, input_1.str)(data, "planId", { optional: true, max: 64 });
+    const shopName = (0, input_1.str)(data, "shopName", { optional: true, max: 80 });
     const amountRupees = (0, input_1.int)(data, "amountRupees", { optional: true, min: 1, max: 100000 });
     let amountPaise = 0;
     let description = "DutyPe Service Payment";
-    if (type === "SUBSCRIPTION") {
+    if (type === "CUSTOM_EMPLOYER_PLAN") {
+        if (!amountRupees || amountRupees < 1 || amountRupees > 100000) {
+            (0, input_1.fail)("invalid-argument", "Custom amount must be between ₹1 and ₹1,00,000");
+        }
+        amountPaise = amountRupees * 100;
+        description = `DutyPe Employer Plan & Spotlight: ₹${amountRupees}`;
+    }
+    else if (type === "SUBSCRIPTION") {
         if (!planId)
             (0, input_1.fail)("invalid-argument", "planId is required for subscription");
         const plan = await (0, subscriptions_1.planById)(planId);
@@ -212,6 +258,7 @@ exports.createRazorpayOrder = (0, secure_callable_1.onCallSecured)({ enforceAppC
             uid,
             type,
             planId: planId || "",
+            shopName: shopName || "",
             amountPaise,
             currency: "INR",
             receipt,

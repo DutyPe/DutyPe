@@ -59,6 +59,19 @@ fun PromoShowcaseScreen(
     var showcase by remember { mutableStateOf<PromoShowcase?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    val showHungrSheet by com.example.dutype.announcements.AnnouncementManager.showHungrBottomSheet.collectAsState()
+
+    val isHungrContext = remember(showcaseId, showcase) {
+        showcaseId.contains("hungr", ignoreCase = true) ||
+            (showcase?.title?.contains("hungr", ignoreCase = true) == true) ||
+            (showcase?.actionButtons?.any { it.actionUrl.contains("hungr", ignoreCase = true) } == true)
+    }
+
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            com.example.dutype.announcements.AnnouncementManager.closeHungrSurvey()
+        }
+    }
 
     val handleBack = {
         val popped = navController.popBackStack()
@@ -78,6 +91,25 @@ fun PromoShowcaseScreen(
         val data = viewModel.getShowcase(showcaseId)
         if (data != null) {
             showcase = data
+            val hasHungr = showcaseId.contains("hungr", ignoreCase = true) ||
+                data.title.contains("hungr", ignoreCase = true) ||
+                data.actionButtons.any { it.actionUrl.contains("hungr", ignoreCase = true) }
+            if (hasHungr) {
+                com.example.dutype.announcements.AnnouncementManager.openHungrSurvey()
+            }
+        } else if (showcaseId.contains("hungr", ignoreCase = true)) {
+            showcase = PromoShowcase(
+                id = "hungr",
+                categoryBadge = "HUNGR VIP",
+                title = "Hungr by DutyPe — Fresh Home-Style Food",
+                tagline = "Join the priority VIP waitlist for your area",
+                aboutDescription = "Share your quick meal preferences below to unlock VIP waitlist perks & ₹50 HUNGR50 launch voucher.",
+                actionButtons = listOf(
+                    PromoShowcaseButton(label = "Fill Hungr Survey", actionUrl = "hungr-survey", isPrimary = true, icon = "open")
+                ),
+                active = true
+            )
+            com.example.dutype.announcements.AnnouncementManager.openHungrSurvey()
         } else {
             error = "Showcase not found or currently unavailable"
         }
@@ -609,6 +641,14 @@ fun PromoShowcaseScreen(
                         Spacer(Modifier.navigationBarsPadding())
                     }
                 }
+            }
+
+            if (showHungrSheet && isHungrContext) {
+                com.example.dutype.hungr.HungrSurveyBottomSheet(
+                    onDismissRequest = {
+                        com.example.dutype.announcements.AnnouncementManager.closeHungrSurvey()
+                    }
+                )
             }
         }
     }

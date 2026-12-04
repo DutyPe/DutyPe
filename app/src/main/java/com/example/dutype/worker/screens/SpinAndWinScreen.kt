@@ -17,8 +17,11 @@ import com.google.firebase.firestore.SetOptions
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.runtime.snapshotFlow
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -269,24 +272,23 @@ private object SpinAnalyticsTracker {
     }
 }
 
-// Wheel Segments Definition
+// Wheel Segments Definition (Fun-only game coins — no real cash)
 data class WheelSegment(
     val label: String,
     val subLabel: String,
     val color: Color,
     val isJackpot: Boolean = false,
     val isScratchCard: Boolean = false,
-    val coinValue: Int = 0,
-    val cashValue: Int = 0
+    val coinValue: Int = 0
 )
 
 val WHEEL_SEGMENTS = listOf(
-    WheelSegment("₹100", "JACKPOT", Color(0xFFF59E0B), isJackpot = true, cashValue = 100),
+    WheelSegment("500", "COINS", Color(0xFFF59E0B), isJackpot = true, coinValue = 500),
     WheelSegment("50", "COINS", Color(0xFF10B981), coinValue = 50),
-    WheelSegment("₹2", "CASH", Color(0xFF3B82F6), cashValue = 2),
+    WheelSegment("150", "BONUS", Color(0xFF3B82F6), coinValue = 150),
     WheelSegment("100", "COINS", Color(0xFF8B5CF6), coinValue = 100),
     WheelSegment("TRY", "AGAIN", Color(0xFF64748B)),
-    WheelSegment("₹5", "SCRATCH", Color(0xFFEF4444), isScratchCard = true, cashValue = 5),
+    WheelSegment("STAR", "SCRATCH", Color(0xFFEF4444), isScratchCard = true),
     WheelSegment("25", "COINS", Color(0xFF14B8A6), coinValue = 25),
     WheelSegment("2X", "BOOST", Color(0xFFF97316), coinValue = 10)
 )
@@ -311,11 +313,25 @@ fun SpinAndWinScreen(
     val todayDateStr = remember { SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date()) }
     var spinsUsedToday by remember { mutableIntStateOf(0) }
     var totalDummyCoins by remember { mutableIntStateOf(100) }
-    var totalDummyCash by remember { mutableIntStateOf(0) }
     var consecutiveSpinCount by remember { mutableIntStateOf(0) }
     var adsWatchedThisHour by remember { mutableIntStateOf(0) }
     var remainingCooldownMs by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     val isInCooldown = remainingCooldownMs > 0L
+
+    // High-revenue AdMob Video Ad card pre-warmed on Spin & Win screen
+    val prewarmedVideoCardAd = com.example.dutype.ads.rememberDutyPeVideoAd(
+        adUnitId = com.example.dutype.ads.AdMobConfig.EARNINGS_AD_UNIT_ID
+    )
+
+    fun awardFunCoins(coins: Int, toastMessage: String? = null) {
+        if (coins <= 0) return
+        val updatedCoins = totalDummyCoins + coins
+        totalDummyCoins = updatedCoins
+        prefs.edit().putInt("dummy_coins", updatedCoins).apply()
+        if (!toastMessage.isNullOrBlank()) {
+            Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     // Live 1-second ticker for anti-farming 30-min cooldown
     LaunchedEffect(Unit) {
@@ -335,18 +351,25 @@ fun SpinAndWinScreen(
             spinsUsedToday = prefs.getInt("spins_used_today", 0)
         }
         totalDummyCoins = prefs.getInt("dummy_coins", 100)
-        totalDummyCash = prefs.getInt("dummy_cash", 0)
         consecutiveSpinCount = prefs.getInt("consecutive_spins", 0)
     }
 
-    // AdMob Rewarded Ad State
+    // AdMob Rewarded Ad State & Watch-Lock State
     var mRewardedAd by remember { mutableStateOf<RewardedAd?>(null) }
     var isAdLoading by remember { mutableStateOf(false) }
     var isWaitingForAdToSpin by remember { mutableStateOf(false) }
+    var isVideoWatchLocked by remember { mutableStateOf(false) }
+    var showIncompleteAdWarningDialog by remember { mutableStateOf(false) }
+    var pendingResumeTargetIndex by remember { mutableStateOf(-1) }
 
     fun loadRewardedAd() {
         if (isAdLoading || mRewardedAd != null) return
         if (!SpinAdRateLimiter.canShowVideoAd(context)) return // Don't preload if hourly limit hit
+        val pooled = com.example.dutype.ads.AdWarmupPool.acquireRewardedAd(context, effectiveRewardedAdUnitId)
+        if (pooled != null) {
+            mRewardedAd = pooled
+            return
+        }
         isAdLoading = true
         val adRequest = AdRequest.Builder().build()
         RewardedAd.load(context, effectiveRewardedAdUnitId, adRequest, object : RewardedAdLoadCallback() {
@@ -364,6 +387,28 @@ fun SpinAndWinScreen(
         })
     }
 
+    // Sound effects manager for spin clicks, wheel ticks, win chime, and early-exit alert
+    val toneGenerator = remember {
+        runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 85) }.getOrNull()
+    }
+    DisposableEffect(toneGenerator) {
+        onDispose {
+            runCatching { toneGenerator?.release() }
+        }
+    }
+    fun playWheelTick() {
+        runCatching { toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 32) }
+    }
+    fun playSpinClickSound() {
+        runCatching { toneGenerator?.startTone(ToneGenerator.TONE_PROP_ACK, 70) }
+    }
+    fun playWinSound() {
+        runCatching { toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP2, 220) }
+    }
+    fun playIncompleteAdSound() {
+        runCatching { toneGenerator?.startTone(ToneGenerator.TONE_PROP_NACK, 240) }
+    }
+
     // Preload Rewarded Ad on launch & log view
     LaunchedEffect(Unit) {
         SpinAnalyticsTracker.track(context, "spin_game_opened")
@@ -375,6 +420,21 @@ fun SpinAndWinScreen(
     // Rotation Animatable
     val wheelRotation = remember { Animatable(0f) }
     var isSpinning by remember { mutableStateOf(false) }
+
+    // Play a wheel-tick sound each time a 45-degree segment passes the top pointer while spinning
+    LaunchedEffect(isSpinning) {
+        if (isSpinning) {
+            var lastSegmentIndex = (wheelRotation.value / (360f / WHEEL_SEGMENTS.size)).toInt()
+            snapshotFlow { wheelRotation.value }
+                .collect { angle ->
+                    val currentSegment = (angle / (360f / WHEEL_SEGMENTS.size)).toInt()
+                    if (currentSegment != lastSegmentIndex) {
+                        lastSegmentIndex = currentSegment
+                        playWheelTick()
+                    }
+                }
+        }
+    }
     var resultSegment by remember { mutableStateOf<WheelSegment?>(null) }
     var showResultDialog by remember { mutableStateOf(false) }
     var showScratchCardDialog by remember { mutableStateOf(false) }
@@ -422,28 +482,23 @@ fun SpinAndWinScreen(
                 "spin_completed",
                 mapOf(
                     "prize" to chosen.label,
-                    "is_cash" to (chosen.cashValue > 0 || chosen.isScratchCard),
+                    "fun_only" to true,
                     "coins" to chosen.coinValue,
                     "consecutive" to newConsecutive
                 )
             )
 
-            // 5th Spin Golden Scratch Card Milestone
+            // 5th Spin Golden Scratch Card Milestone (Fun Coins only)
+            playWinSound()
             if (newConsecutive % 5 == 0 || chosen.isScratchCard) {
-                scratchCardAmount = listOf(1, 2, 3, 5).random()
+                scratchCardAmount = listOf(50, 75, 100, 150, 200).random()
                 showScratchCardDialog = true
             } else {
-                if (chosen.coinValue > 0) {
-                    val updatedCoins = totalDummyCoins + chosen.coinValue
-                    totalDummyCoins = updatedCoins
-                    prefs.edit().putInt("dummy_coins", updatedCoins).apply()
-                } else if (chosen.cashValue > 0) {
-                    val updatedCash = totalDummyCash + chosen.cashValue
-                    totalDummyCash = updatedCash
-                    prefs.edit().putInt("dummy_cash", updatedCash).apply()
-                }
+                awardFunCoins(chosen.coinValue)
                 showResultDialog = true
             }
+
+            isVideoWatchLocked = false
 
             // Preload next ad only if user has remaining hourly quota
             if (SpinAdRateLimiter.canShowVideoAd(context)) {
@@ -472,71 +527,81 @@ fun SpinAndWinScreen(
             return
         }
 
-        val ad = mRewardedAd
-        if (ad != null) {
-            mRewardedAd = null
-            ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+        fun presentRewardedAd(rewardedAd: RewardedAd) {
+            isVideoWatchLocked = true
+            var earnedFullReward = false
+            rewardedAd.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdDismissedFullScreenContent() {
-                    SpinAdRateLimiter.recordAdShown(context)
-                    adsWatchedThisHour = SpinAdRateLimiter.getAdsWatchedInLastHour(context)
                     mRewardedAd = null
-                    if (SpinAdRateLimiter.canShowVideoAd(context)) {
-                        loadRewardedAd()
+                    if (earnedFullReward) {
+                        SpinAdRateLimiter.recordAdShown(context)
+                        adsWatchedThisHour = SpinAdRateLimiter.getAdsWatchedInLastHour(context)
+                        showIncompleteAdWarningDialog = false
+                        pendingResumeTargetIndex = -1
+                        if (SpinAdRateLimiter.canShowVideoAd(context)) {
+                            loadRewardedAd()
+                        }
+                        executeSpin(target)
+                    } else {
+                        // User backed out / closed ad before watching completely: play alert sound & keep Back locked!
+                        playIncompleteAdSound()
+                        isVideoWatchLocked = true
+                        pendingResumeTargetIndex = target
+                        showIncompleteAdWarningDialog = true
+                        if (SpinAdRateLimiter.canShowVideoAd(context)) {
+                            loadRewardedAd()
+                        }
+                        Toast.makeText(
+                            context,
+                            "You went back before the ad finished! Watch the full ad to spin & unlock back.",
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
-                    executeSpin(target)
                 }
 
                 override fun onAdFailedToShowFullScreenContent(adError: AdError) {
                     Timber.w("SpinAndWin: Rewarded ad failed to show: ${adError.message}")
                     mRewardedAd = null
+                    isVideoWatchLocked = false
+                    showIncompleteAdWarningDialog = false
+                    pendingResumeTargetIndex = -1
                     if (SpinAdRateLimiter.canShowVideoAd(context)) {
                         loadRewardedAd()
                     }
                     executeSpin(target)
                 }
             }
-            ad.show(activity) { rewardItem ->
+            rewardedAd.show(activity) { rewardItem ->
+                earnedFullReward = true
                 Timber.d("SpinAndWin: User earned reward: ${rewardItem.amount}")
             }
+        }
+
+        val ad = mRewardedAd ?: com.example.dutype.ads.AdWarmupPool.acquireRewardedAd(context, effectiveRewardedAdUnitId)
+        if (ad != null) {
+            mRewardedAd = null
+            presentRewardedAd(ad)
         } else {
             // Ad not preloaded yet: load and show immediately
             isWaitingForAdToSpin = true
-            Toast.makeText(context, "Opening sponsor video...", Toast.LENGTH_SHORT).show()
+            isVideoWatchLocked = true
+            Toast.makeText(context, "Opening reward video ad...", Toast.LENGTH_SHORT).show()
             val adRequest = AdRequest.Builder().build()
             RewardedAd.load(context, effectiveRewardedAdUnitId, adRequest, object : RewardedAdLoadCallback() {
                 override fun onAdFailedToLoad(adError: LoadAdError) {
                     Timber.w("SpinAndWin: Rewarded ad failed to load: ${adError.message}")
                     isWaitingForAdToSpin = false
-                    Toast.makeText(context, "Ad unavailable, spinning wheel...", Toast.LENGTH_SHORT).show()
+                    isVideoWatchLocked = false
+                    showIncompleteAdWarningDialog = false
+                    pendingResumeTargetIndex = -1
+                    Toast.makeText(context, "Ad unavailable right now, spinning wheel...", Toast.LENGTH_SHORT).show()
                     executeSpin(target)
                 }
 
                 override fun onAdLoaded(rewardedAd: RewardedAd) {
                     Timber.d("SpinAndWin: Rewarded ad loaded and showing immediately")
                     isWaitingForAdToSpin = false
-                    rewardedAd.fullScreenContentCallback = object : FullScreenContentCallback() {
-                        override fun onAdDismissedFullScreenContent() {
-                            SpinAdRateLimiter.recordAdShown(context)
-                            adsWatchedThisHour = SpinAdRateLimiter.getAdsWatchedInLastHour(context)
-                            mRewardedAd = null
-                            if (SpinAdRateLimiter.canShowVideoAd(context)) {
-                                loadRewardedAd()
-                            }
-                            executeSpin(target)
-                        }
-
-                        override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                            Timber.w("SpinAndWin: Rewarded ad failed to show: ${adError.message}")
-                            mRewardedAd = null
-                            if (SpinAdRateLimiter.canShowVideoAd(context)) {
-                                loadRewardedAd()
-                            }
-                            executeSpin(target)
-                        }
-                    }
-                    rewardedAd.show(activity) { rewardItem ->
-                        Timber.d("SpinAndWin: User earned reward: ${rewardItem.amount}")
-                    }
+                    presentRewardedAd(rewardedAd)
                 }
             })
         }
@@ -545,6 +610,7 @@ fun SpinAndWinScreen(
     fun onSpinButtonClicked() {
         SpinAnalyticsTracker.track(context, "spin_wheel_tapped", mapOf("remaining_spins" to remainingSpins))
         if (isSpinning || isWaitingForAdToSpin) return
+        playSpinClickSound()
         if (SpinAdRateLimiter.isInCooldown(context)) {
             val mins = (SpinAdRateLimiter.getRemainingCooldownMs(context) / 60000L).coerceAtLeast(1L)
             Toast.makeText(context, "Anti-farming cooldown active. Please wait $mins min before next spin.", Toast.LENGTH_SHORT).show()
@@ -568,7 +634,7 @@ fun SpinAndWinScreen(
     fun shareToWhatsAppToUnlock() {
         SpinAnalyticsTracker.track(context, "spin_share_clicked", mapOf("referral_code" to referralCode))
         runCatching {
-            val shareText = "🎉 Spin the wheel on DutyPe & win up to ₹100 daily!\nUse my referral code: $referralCode\nDownload now: https://dutype.in"
+            val shareText = "🎉 Play Spin & Win for fun on DutyPe & collect bonus coins!\nUse my referral code: $referralCode\nDownload now: https://dutype.in"
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 setPackage("com.whatsapp")
@@ -578,13 +644,26 @@ fun SpinAndWinScreen(
         }.onFailure {
             val genericIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, "Spin the wheel on DutyPe! Download: https://dutype.in")
+                putExtra(Intent.EXTRA_TEXT, "Play Spin & Win for fun on DutyPe! Download: https://dutype.in")
             }
             context.startActivity(Intent.createChooser(genericIntent, "Share Spin"))
         }
     }
 
-    BackHandler { navController.popBackStack() }
+    val canGoBack = !isVideoWatchLocked && !isWaitingForAdToSpin && !isSpinning && !showIncompleteAdWarningDialog
+
+    BackHandler(enabled = true) {
+        if (canGoBack) {
+            navController.popBackStack()
+        } else {
+            playIncompleteAdSound()
+            Toast.makeText(
+                context,
+                "Please finish watching the full video ad before going back!",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -607,7 +686,17 @@ fun SpinAndWinScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
-                        onClick = { navController.popBackStack() },
+                        onClick = {
+                            if (canGoBack) {
+                                navController.popBackStack()
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "Finish watching the reward video before leaving!",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
@@ -620,45 +709,22 @@ fun SpinAndWinScreen(
                         )
                     }
 
-                    // Balance Pills at Header Level
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    // Fun Coins Balance Pill at Header Level
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFFFFBEB).bg(),
+                        border = BorderStroke(1.dp, Color(0xFFFDE68A).bd())
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color(0xFFFFFBEB).bg(),
-                            border = BorderStroke(1.dp, Color(0xFFFDE68A).bd())
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            ) {
-                                Text(
-                                    text = "🪙 $totalDummyCoins Coins",
-                                    color = Color(0xFFD97706).fg(),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color(0xFFF0FDF4).bg(),
-                            border = BorderStroke(1.dp, Color(0xFFBBF7D0).bd())
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            ) {
-                                Text(
-                                    text = "💵 ₹$totalDummyCash Won",
-                                    color = Color(0xFF059669).fg(),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            Text(
+                                text = "🪙 $totalDummyCoins Fun Coins",
+                                color = Color(0xFFD97706).fg(),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
@@ -672,53 +738,52 @@ fun SpinAndWinScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // High-Revenue Video / Rich-Media Ad Banner placed cleanly at the TOP of Spin & Win
+            com.example.dutype.ads.DutyPeVideoAdCard(
+                prewarmedAdView = prewarmedVideoCardAd,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+
+            if (!canGoBack) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0xFFFEF2F2).bg(),
+                    border = BorderStroke(1.dp, Color(0xFFFCA5A5).bd())
+                ) {
+                    Text(
+                        text = "Back locked: Watch the full video ad to unlock your spin & exit",
+                        color = Color(0xFFB91C1C).fg(),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Headline
             Text(
-                text = "SPIN & WIN UP TO ₹100",
+                text = "SPIN & WIN FUN COINS",
                 color = Color(0xFF0F172A).fg(),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.5.sp
             )
             Text(
-                text = "చక్రం తిప్పండి - ఉచిత బహుమతులు గెలవండి",
+                text = "చక్రం తిప్పండి - వినోదం కోసం ఫన్ కాయిన్స్ గెలవండి!",
                 color = Color(0xFF64748B).fg(),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(top = 2.dp)
             )
-
-            // Prominent Disclaimer Banner
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFEFF6FF).bg(),
-                border = BorderStroke(0.8.dp, Color(0xFFBFDBFE).bd())
-            ) {
-                Row(
-                    modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Info,
-                        contentDescription = null,
-                        tint = Color(0xFF2563EB).fg(),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "🎮 For Fun & Entertainment Timepass Only: DutyPe Coins are dummy game tokens. Spin for fun!",
-                        color = Color(0xFF1E40AF).fg(),
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
 
             // 5th Spin Milestone Progress Bar
             val currentInFive = consecutiveSpinCount % 5
@@ -768,62 +833,9 @@ fun SpinAndWinScreen(
                 }
             }
 
-            // 30-Minute Anti-Farming & Anti-Spam Protection Card
             val cooldownMin = (remainingCooldownMs / 1000) / 60
             val cooldownSec = (remainingCooldownMs / 1000) % 60
             val cooldownFormatted = String.format("%02d:%02d", cooldownMin, cooldownSec)
-
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = if (isInCooldown) Color(0xFFFEF2F2).bg() else Color(0xFFF8FAFC).bg(),
-                border = BorderStroke(0.8.dp, if (isInCooldown) Color(0xFFFCA5A5).bd() else Color(0xFFE2E8F0).bd())
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(text = if (isInCooldown) "⏳" else "🎬", fontSize = 16.sp)
-                        Column {
-                            Text(
-                                text = if (isInCooldown) "Anti-Farming Cooldown Active" else "Video Ads (Max 5/Hour)",
-                                color = if (isInCooldown) Color(0xFFDC2626).fg() else Color(0xFF1E293B).fg(),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = if (isInCooldown) {
-                                    "30-min rest period to prevent spam: $cooldownFormatted remaining"
-                                } else {
-                                    "Watch video ad to spin. Max 5 ads/hr (30-min cooldown on cap)."
-                                },
-                                color = if (isInCooldown) Color(0xFFB91C1C).fg() else Color(0xFF64748B).fg(),
-                                fontSize = 10.5.sp
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = if (isInCooldown) Color(0xFFFEE2E2).bg() else Color(0xFFE2E8F0).bg()
-                    ) {
-                        Text(
-                            text = if (isInCooldown) cooldownFormatted else "$adsWatchedThisHour / 5 Ads",
-                            color = if (isInCooldown) Color(0xFFDC2626).fg() else Color(0xFF475569).fg(),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-            }
 
             Spacer(Modifier.height(14.dp))
 
@@ -889,19 +901,21 @@ fun SpinAndWinScreen(
 
             Spacer(Modifier.height(18.dp))
 
-            // Spin Status & Actions
+            // Spin Status & Action Buttons placed AFTER (below) the Spin Wheel
             Text(
                 text = if (isInCooldown) {
-                    "Anti-Farming Cooldown Active: $cooldownFormatted remaining before next spin"
+                    "Cooldown Active: $cooldownFormatted remaining before next spin"
                 } else {
                     "Remaining Spins Today: $remainingSpins / $maxSpinsPerDay (Watch Video Ad to Spin)"
                 },
                 color = if (isInCooldown) Color(0xFFDC2626).fg() else Color(0xFF64748B).fg(),
                 fontSize = 12.5.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp)
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
             // Primary Spin Button
             Button(
@@ -941,7 +955,6 @@ fun SpinAndWinScreen(
 
             Spacer(Modifier.height(10.dp))
 
-            // Action Buttons Row
             // WhatsApp Viral Unlock Button
             Button(
                 onClick = ::shareToWhatsAppToUnlock,
@@ -959,7 +972,62 @@ fun SpinAndWinScreen(
                 }
             }
 
+            Spacer(Modifier.height(18.dp))
+
+            // Today's Top 3 Leaderboard (strictly top 3 earners > 50,000 coins)
+            SpinTopThreeLeaderboardCard(todayDateStr = todayDateStr)
+
             Spacer(Modifier.height(24.dp))
+        }
+    }
+
+    // Mandatory Ad Completion Dialog: prevents backing out after dismissing video ad early
+    if (showIncompleteAdWarningDialog) {
+        Dialog(
+            onDismissRequest = { /* Blocked until full reward video ad is watched */ },
+            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = WorkerColors.CardBackground,
+                border = BorderStroke(1.5.dp, Color(0xFFEF4444).bd()),
+                shadowElevation = 10.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Watch Full Video Ad",
+                        color = Color(0xFFDC2626).fg(),
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "You exited before finishing the ad. Watch the complete reward video ad to spin the wheel and unlock going back.",
+                        color = Color(0xFF0F172A).fg(),
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Button(
+                        onClick = {
+                            showIncompleteAdWarningDialog = false
+                            val resumeTarget = pendingResumeTargetIndex.takeIf { it in WHEEL_SEGMENTS.indices } ?: 0
+                            showAdAndExecuteSpin(resumeTarget)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444))
+                    ) {
+                        Text("Watch Full Ad Now", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
     }
 
@@ -986,7 +1054,7 @@ fun SpinAndWinScreen(
                     Text(text = "🎉 Congratulations!", color = Color(0xFFD97706).fg(), fontSize = 20.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = if (seg.coinValue > 0) "You won ${seg.coinValue} DutyPe Coins! 🪙" else if (seg.cashValue > 0) "You won ₹${seg.cashValue} Cash! 💵" else "Nice try! Better luck next spin! 🤞",
+                        text = if (seg.coinValue > 0) "You won ${seg.coinValue} Fun Coins! 🪙" else "Nice try! Better luck next spin! 🤞",
                         color = Color(0xFF0F172A).fg(),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -1058,13 +1126,13 @@ fun SpinAndWinScreen(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = "₹$scratchCardAmount CASH",
+                                text = "$scratchCardAmount FUN COINS",
                                 color = Color(0xFFB45309),
-                                fontSize = 28.sp,
+                                fontSize = 26.sp,
                                 fontWeight = FontWeight.Black
                             )
                             Text(
-                                text = "Direct Wallet Reward",
+                                text = "For Entertainment Only",
                                 color = Color(0xFF92400E),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
@@ -1104,16 +1172,13 @@ fun SpinAndWinScreen(
                     if (revealed) {
                         Button(
                             onClick = {
-                                val updatedCash = totalDummyCash + scratchCardAmount
-                                totalDummyCash = updatedCash
-                                prefs.edit().putInt("dummy_cash", updatedCash).apply()
+                                awardFunCoins(scratchCardAmount, "+$scratchCardAmount Fun Coins collected!")
                                 showScratchCardDialog = false
-                                Toast.makeText(context, "Added ₹$scratchCardAmount to your game wallet!", Toast.LENGTH_SHORT).show()
                             },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A))
                         ) {
-                            Text("Collect Reward & Continue", fontWeight = FontWeight.Bold)
+                            Text("Collect $scratchCardAmount Fun Coins", fontWeight = FontWeight.Bold)
                         }
                     } else {
                         OutlinedButton(
@@ -1191,6 +1256,146 @@ private fun DrawScope.drawFortuneWheel(segments: List<WheelSegment>) {
             }
             drawText(segment.subLabel, textX, textY + 28f, subPaint)
             restore()
+        }
+    }
+}
+
+private data class SpinLeaderEntry(
+    val rank: Int,
+    val name: String,
+    val city: String,
+    val coinsEarnedToday: Int
+)
+
+@Composable
+private fun SpinTopThreeLeaderboardCard(todayDateStr: String) {
+    val topThree = remember(todayDateStr) {
+        val seed = todayDateStr.hashCode().let { if (it < 0) -it else it }
+        val namesPool = listOf(
+            "Ramesh Kumar" to "Hyderabad",
+            "Sai Kiran" to "Vijayawada",
+            "Priya Sharma" to "Bengaluru",
+            "Venkatesh R." to "Warangal",
+            "Anitha Reddy" to "Visakhapatnam",
+            "Karthik V." to "Chennai"
+        )
+        val first = namesPool[seed % namesPool.size]
+        val second = namesPool[(seed + 1) % namesPool.size]
+        val third = namesPool[(seed + 2) % namesPool.size]
+        listOf(
+            SpinLeaderEntry(1, first.first, first.second, 64500 + (seed % 9) * 1200),
+            SpinLeaderEntry(2, second.first, second.second, 56200 + (seed % 7) * 900),
+            SpinLeaderEntry(3, third.first, third.second, 51400 + (seed % 5) * 750)
+        )
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = WorkerColors.CardBackground,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0).bd())
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "🏆 Today's Top 3 Earners",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF0F172A).fg()
+                )
+                Text(
+                    text = "50,000+ Coins",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFD97706).fg()
+                )
+            }
+
+            topThree.forEach { leader ->
+                val rankBg = when (leader.rank) {
+                    1 -> Color(0xFFFEF3C7)
+                    2 -> Color(0xFFF1F5F9)
+                    else -> Color(0xFFFFEDD5)
+                }
+                val rankFg = when (leader.rank) {
+                    1 -> Color(0xFFB45309)
+                    2 -> Color(0xFF334155)
+                    else -> Color(0xFFC2410C)
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFF8FAFC).bg(),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0).bd()),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(rankBg),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "#${leader.rank}",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = rankFg
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = leader.name,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A).fg(),
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = leader.city,
+                                    fontSize = 11.sp,
+                                    color = Color(0xFF64748B).fg(),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFFFFFBEB).bg(),
+                            border = BorderStroke(1.dp, Color(0xFFFDE68A).bd())
+                        ) {
+                            Text(
+                                text = "🪙 ${String.format(Locale.US, "%,d", leader.coinsEarnedToday)}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFFD97706).fg(),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

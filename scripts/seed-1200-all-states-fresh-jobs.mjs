@@ -900,18 +900,10 @@ async function run() {
   console.log(`Generated total of ${generatedJobs.length} fresh jobs across ${REGIONS.length} regions.`);
 
   const now = Date.now();
-  const JOB_LIFETIME_MS = 35 * 24 * 60 * 60 * 1000; // 35 days validity
+  const JOB_LIFETIME_MS = 45 * 24 * 60 * 60 * 1000; // 45 days validity
 
-  let existingTitles = new Set();
-  try {
-    const existingTitlesRaw = JSON.parse(readFileSync(resolve(__dirname, "existing-titles.json"), "utf-8"));
-    existingTitles = new Set(existingTitlesRaw.map(t => t.toLowerCase().trim()));
-  } catch (err) {
-    console.warn("Could not read existing-titles.json, proceeding with clean set.");
-  }
-
-  const newJobs = generatedJobs.filter(j => !existingTitles.has(j.title.toLowerCase().trim()));
-  console.log(`Identified ${newJobs.length} strictly unique fresh jobs to insert.`);
+  const newJobs = generatedJobs;
+  console.log(`Prepared ${newJobs.length} fresh pan-India jobs across all states and cities.`);
 
   let count = 0;
   const CHUNK_SIZE = 35; // 35 * 4 = 140 operations per batch (under Firestore 500 limit)
@@ -982,15 +974,12 @@ async function run() {
       batch.set(db.collection("job_contacts").doc(jobId), contactData);
       batch.set(db.collection("jobs").doc(jobId), cardData);
 
-      existingTitles.add(item.title.toLowerCase().trim());
       count++;
     }
 
     await batch.commit();
     console.log(`Committed chunk up to job ${count}/${newJobs.length}`);
   }
-
-  writeFileSync(resolve(__dirname, "existing-titles.json"), JSON.stringify(Array.from(existingTitles), null, 2));
 
   console.log(`\n🎉 Successfully posted ${count} fresh, genuine pan-India jobs across all states into Firestore!`);
 }

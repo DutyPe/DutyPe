@@ -2976,7 +2976,7 @@
     <string name="withdrawal_submitted_title">విత్‌డ్రా రిక్వెస్ట్ పంపబడింది!</string>
     <string name="withdrawal_submitted_desc_with_amount">₹%1$d అభ్యర్థన అందింది. ధృవీకరణ తర్వాత ఇది నేరుగా మీ UPI ID కి పంపబడుతుంది.</string>
     <string name="withdrawal_submitted_desc_generic">మీ అభ్యర్థన అందింది మరియు ధృవీకరణ తర్వాత నేరుగా మీ UPI ID కి పంపబడుతుంది.</string>
-    <string name="spin_and_win_banner_title">స్పిన్ చేయండి - ₹100 వరకు గెలవండి</string>
+    <string name="spin_and_win_banner_title">స్పిన్ చేయండి - ఫన్ కాయిన్స్ గెలవండి</string>
     <string name="watch_video_spin_wheel">వీడియో చూసి వీల్ తిప్పండి 🎡</string>
     <string name="loading_sponsor_video">స్పాన్సర్ వీడియో లోడ్ అవుతోంది...</string>
     <string name="watch_video_spin_desc">వీల్‌పై బోనస్ స్పిన్ పొందడానికి 15 సెకన్ల స్పాన్సర్ వీడియోను చూడండి!</string>

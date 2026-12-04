@@ -4,21 +4,37 @@ import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.example.dutype.ui.theme.bd
+import com.example.dutype.ui.theme.bg
+import com.example.dutype.ui.theme.fg
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -72,8 +88,12 @@ fun rememberDutyPePrewarmedAd(
     adSize: AdSize? = null
 ): AdView {
     val context = LocalContext.current
+    val pooledResult = remember(adUnitId) {
+        val hit = if (adSize == null) AdWarmupPool.acquireAdView(context, adUnitId, isMediumRectangle = false) else null
+        Pair(hit != null, hit)
+    }
     val adView = remember(adUnitId) {
-        AdView(context).apply {
+        pooledResult.second ?: AdView(context).apply {
             layoutParams = android.view.ViewGroup.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -81,12 +101,16 @@ fun rememberDutyPePrewarmedAd(
             this.adUnitId = adUnitId
             val size = adSize ?: getAdaptiveBannerAdSize(context, 32)
             setAdSize(size)
-            loadAd(AdRequest.Builder().build())
+        }
+    }
+    LaunchedEffect(adView) {
+        if (!pooledResult.first) {
+            runCatching { adView.loadAd(AdRequest.Builder().build()) }
         }
     }
     DisposableEffect(adView) {
         onDispose {
-            runCatching { adView.destroy() }
+            AdWarmupPool.releaseAdView(adView)
         }
     }
     return adView
@@ -94,27 +118,35 @@ fun rememberDutyPePrewarmedAd(
 
 /**
  * Eagerly pre-warms and loads an AdMob Video Ad (Medium Rectangle 300x250) in memory.
- * Used by JobDescriptionScreen to render rich-media/video ads with 0ms instant display.
+ * Pulls from AdWarmupPool first for 0ms instant display, falling back to immediate load.
  */
 @Composable
 fun rememberDutyPeVideoAd(
     adUnitId: String = AdMobConfig.EARNINGS_AD_UNIT_ID
 ): AdView {
     val context = LocalContext.current
+    val pooledResult = remember(adUnitId) {
+        val hit = AdWarmupPool.acquireAdView(context, adUnitId, isMediumRectangle = true)
+        Pair(hit != null, hit)
+    }
     val adView = remember(adUnitId) {
-        AdView(context).apply {
+        pooledResult.second ?: AdView(context).apply {
             layoutParams = android.view.ViewGroup.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             )
             this.adUnitId = adUnitId
             setAdSize(AdSize.MEDIUM_RECTANGLE)
-            loadAd(AdRequest.Builder().build())
+        }
+    }
+    LaunchedEffect(adView) {
+        if (!pooledResult.first) {
+            runCatching { adView.loadAd(AdRequest.Builder().build()) }
         }
     }
     DisposableEffect(adView) {
         onDispose {
-            runCatching { adView.destroy() }
+            AdWarmupPool.releaseAdView(adView)
         }
     }
     return adView
@@ -130,7 +162,17 @@ fun DutyPePostActionAdCard(
     modifier: Modifier = Modifier,
     adUnitId: String = AdMobConfig.SUCCESS_AD_UNIT_ID
 ) {
-    var isLoaded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val pooledAd = remember(adUnitId) {
+        AdWarmupPool.acquireAdView(context, adUnitId, isMediumRectangle = true)
+    }
+    DisposableEffect(pooledAd) {
+        onDispose {
+            if (pooledAd != null) AdWarmupPool.releaseAdView(pooledAd)
+        }
+    }
+
+    var isLoaded by remember { mutableStateOf(pooledAd != null) }
     var isFailed by remember { mutableStateOf(false) }
 
     if (!isFailed) {
@@ -140,43 +182,53 @@ fun DutyPePostActionAdCard(
                 .then(if (isLoaded) Modifier.padding(vertical = 8.dp) else Modifier),
             contentAlignment = Alignment.Center
         ) {
-            AndroidView(
-                modifier = Modifier.fillMaxWidth(),
-                factory = { ctx ->
-                    AdView(ctx).apply {
-                        layoutParams = android.view.ViewGroup.LayoutParams(
-                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                        )
-                        this.adUnitId = adUnitId
-                        setAdSize(AdSize.MEDIUM_RECTANGLE)
-                        adListener = object : AdListener() {
-                            override fun onAdLoaded() {
-                                isLoaded = true
-                                isFailed = false
-                            }
-                            override fun onAdFailedToLoad(error: LoadAdError) {
-                                Timber.d("AdMob post-action ad failed with MEDIUM_RECTANGLE: ${error.message}, falling back to adaptive banner")
-                                val adaptiveSize = getAdaptiveBannerAdSize(ctx, 32)
-                                setAdSize(adaptiveSize)
-                                adListener = object : AdListener() {
-                                    override fun onAdLoaded() {
-                                        isLoaded = true
-                                        isFailed = false
-                                    }
-                                    override fun onAdFailedToLoad(err: LoadAdError) {
-                                        Timber.d("AdMob post-action fallback banner failed: ${err.message}")
-                                        isLoaded = false
-                                        isFailed = true
-                                    }
-                                }
-                                loadAd(AdRequest.Builder().build())
-                            }
-                        }
-                        loadAd(AdRequest.Builder().build())
+            if (pooledAd != null) {
+                AndroidView(
+                    modifier = Modifier.fillMaxWidth(),
+                    factory = {
+                        (pooledAd.parent as? android.view.ViewGroup)?.removeView(pooledAd)
+                        pooledAd
                     }
-                }
-            )
+                )
+            } else {
+                AndroidView(
+                    modifier = Modifier.fillMaxWidth(),
+                    factory = { ctx ->
+                        AdView(ctx).apply {
+                            layoutParams = android.view.ViewGroup.LayoutParams(
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                            )
+                            this.adUnitId = adUnitId
+                            setAdSize(AdSize.MEDIUM_RECTANGLE)
+                            adListener = object : AdListener() {
+                                override fun onAdLoaded() {
+                                    isLoaded = true
+                                    isFailed = false
+                                }
+                                override fun onAdFailedToLoad(error: LoadAdError) {
+                                    Timber.d("AdMob post-action ad failed with MEDIUM_RECTANGLE: ${error.message}, falling back to adaptive banner")
+                                    val adaptiveSize = getAdaptiveBannerAdSize(ctx, 32)
+                                    setAdSize(adaptiveSize)
+                                    adListener = object : AdListener() {
+                                        override fun onAdLoaded() {
+                                            isLoaded = true
+                                            isFailed = false
+                                        }
+                                        override fun onAdFailedToLoad(err: LoadAdError) {
+                                            Timber.d("AdMob post-action fallback banner failed: ${err.message}")
+                                            isLoaded = false
+                                            isFailed = true
+                                        }
+                                    }
+                                    loadAd(AdRequest.Builder().build())
+                                }
+                            }
+                            loadAd(AdRequest.Builder().build())
+                        }
+                    }
+                )
+            }
         }
     }
 }
@@ -232,7 +284,7 @@ fun DutyPePreMapAdBanner(
                                 loadAd(AdRequest.Builder().build())
                             }
                         }
-                        loadAd(AdRequest.Builder().build())
+                        post { loadAd(AdRequest.Builder().build()) }
                     }
                 }
             )
@@ -251,20 +303,137 @@ fun DutyPeInFeedAdCard(
     adUnitId: String = AdMobConfig.BANNER_AD_UNIT_ID,
     prewarmedAdView: AdView? = null
 ) {
-    var isLoaded by remember { mutableStateOf(prewarmedAdView != null) }
+    val context = LocalContext.current
+    val pooledAd = remember(adUnitId, prewarmedAdView) {
+        prewarmedAdView ?: AdWarmupPool.acquireAdView(context, adUnitId, isMediumRectangle = false)
+    }
+    DisposableEffect(pooledAd, prewarmedAdView) {
+        onDispose {
+            // Only release if we acquired it from the pool ourselves (caller owns prewarmedAdView)
+            if (prewarmedAdView == null && pooledAd != null) {
+                AdWarmupPool.releaseAdView(pooledAd)
+            }
+        }
+    }
+
+    var isLoaded by remember { mutableStateOf(pooledAd != null) }
+    var isFailed by remember { mutableStateOf(false) }
+    var retryCount by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(isFailed, retryCount) {
+        if (isFailed && retryCount < 2) {
+            kotlinx.coroutines.delay(1500L)
+            isFailed = false
+            retryCount += 1
+        }
+    }
+
+    if (!isFailed) {
+        Surface(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = Color(0xFFF8FAFC).bg(),
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0).bd())
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isLoaded) Modifier.heightIn(min = 56.dp) else Modifier),
+                contentAlignment = Alignment.Center
+            ) {
+                if (pooledAd != null && retryCount == 0) {
+                    AndroidView(
+                        modifier = Modifier.fillMaxWidth(),
+                        factory = {
+                            (pooledAd.parent as? android.view.ViewGroup)?.removeView(pooledAd)
+                            isLoaded = true
+                            pooledAd
+                        }
+                    )
+                } else {
+                    androidx.compose.runtime.key(retryCount) {
+                        AndroidView(
+                            modifier = Modifier.fillMaxWidth(),
+                            factory = { ctx ->
+                                AdView(ctx).apply {
+                                    layoutParams = android.view.ViewGroup.LayoutParams(
+                                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                                    )
+                                    this.adUnitId = adUnitId
+                                    val adaptiveSize = getAdaptiveBannerAdSize(ctx, 32)
+                                    setAdSize(adaptiveSize)
+                                    adListener = object : AdListener() {
+                                        override fun onAdLoaded() {
+                                            isLoaded = true
+                                            isFailed = false
+                                        }
+                                        override fun onAdFailedToLoad(error: LoadAdError) {
+                                            Timber.d("InFeed adaptive ad failed (${error.code}): ${error.message}, trying BANNER fallback")
+                                            setAdSize(AdSize.BANNER)
+                                            adListener = object : AdListener() {
+                                                override fun onAdLoaded() {
+                                                    isLoaded = true
+                                                    isFailed = false
+                                                }
+                                                override fun onAdFailedToLoad(err: LoadAdError) {
+                                                    Timber.d("InFeed fallback banner failed (${err.code}): ${err.message}")
+                                                    isLoaded = false
+                                                    isFailed = true
+                                                }
+                                            }
+                                            loadAd(AdRequest.Builder().build())
+                                        }
+                                    }
+                                    post { loadAd(AdRequest.Builder().build()) }
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 4. Earnings & Referral Ad Banner.
+ * Placed in Earnings Dashboard and Refer & Earn screens using AdMob Banner ID.
+ */
+@Composable
+fun DutyPeEarningsBanner(
+    modifier: Modifier = Modifier,
+    adUnitId: String = AdMobConfig.EARNINGS_AD_UNIT_ID
+) {
+    val context = LocalContext.current
+    val pooledAd = remember(adUnitId) {
+        AdWarmupPool.acquireAdView(context, adUnitId, isMediumRectangle = false)
+    }
+    DisposableEffect(pooledAd) {
+        onDispose {
+            if (pooledAd != null) AdWarmupPool.releaseAdView(pooledAd)
+        }
+    }
+
+    var isLoaded by remember { mutableStateOf(pooledAd != null) }
     var isFailed by remember { mutableStateOf(false) }
 
     if (!isFailed) {
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .then(if (isLoaded) Modifier.padding(vertical = 4.dp) else Modifier),
+                .then(if (isLoaded) Modifier.padding(vertical = 6.dp) else Modifier),
             contentAlignment = Alignment.Center
         ) {
-            if (prewarmedAdView != null) {
+            if (pooledAd != null) {
                 AndroidView(
                     modifier = Modifier.fillMaxWidth(),
-                    factory = { prewarmedAdView }
+                    factory = {
+                        (pooledAd.parent as? android.view.ViewGroup)?.removeView(pooledAd)
+                        pooledAd
+                    }
                 )
             } else {
                 AndroidView(
@@ -284,7 +453,7 @@ fun DutyPeInFeedAdCard(
                                     isFailed = false
                                 }
                                 override fun onAdFailedToLoad(error: LoadAdError) {
-                                    Timber.d("InFeed adaptive ad failed: ${error.message}, falling back to standard BANNER")
+                                    Timber.d("AdMob earnings banner adaptive failed: ${error.message}, falling back to standard BANNER")
                                     setAdSize(AdSize.BANNER)
                                     adListener = object : AdListener() {
                                         override fun onAdLoaded() {
@@ -292,7 +461,6 @@ fun DutyPeInFeedAdCard(
                                             isFailed = false
                                         }
                                         override fun onAdFailedToLoad(err: LoadAdError) {
-                                            Timber.d("InFeed fallback banner failed: ${err.message}")
                                             isLoaded = false
                                             isFailed = true
                                         }
@@ -310,65 +478,6 @@ fun DutyPeInFeedAdCard(
 }
 
 /**
- * 4. Earnings & Referral Ad Banner.
- * Placed in Earnings Dashboard and Refer & Earn screens using AdMob Banner ID.
- */
-@Composable
-fun DutyPeEarningsBanner(
-    modifier: Modifier = Modifier,
-    adUnitId: String = AdMobConfig.EARNINGS_AD_UNIT_ID
-) {
-    var isLoaded by remember { mutableStateOf(false) }
-    var isFailed by remember { mutableStateOf(false) }
-
-    if (!isFailed) {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .then(if (isLoaded) Modifier.padding(vertical = 6.dp) else Modifier),
-            contentAlignment = Alignment.Center
-        ) {
-            AndroidView(
-                modifier = Modifier.fillMaxWidth(),
-                factory = { ctx ->
-                    AdView(ctx).apply {
-                        layoutParams = android.view.ViewGroup.LayoutParams(
-                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                        )
-                        this.adUnitId = adUnitId
-                        val adaptiveSize = getAdaptiveBannerAdSize(ctx, 32)
-                        setAdSize(adaptiveSize)
-                        adListener = object : AdListener() {
-                            override fun onAdLoaded() {
-                                isLoaded = true
-                                isFailed = false
-                            }
-                            override fun onAdFailedToLoad(error: LoadAdError) {
-                                Timber.d("AdMob earnings banner adaptive failed: ${error.message}, falling back to standard BANNER")
-                                setAdSize(AdSize.BANNER)
-                                adListener = object : AdListener() {
-                                    override fun onAdLoaded() {
-                                        isLoaded = true
-                                        isFailed = false
-                                    }
-                                    override fun onAdFailedToLoad(err: LoadAdError) {
-                                        isLoaded = false
-                                        isFailed = true
-                                    }
-                                }
-                                loadAd(AdRequest.Builder().build())
-                            }
-                        }
-                        loadAd(AdRequest.Builder().build())
-                    }
-                }
-            )
-        }
-    }
-}
-
-/**
  * 5. Video-capable AdMob Card (for Job Description Screen).
  * Loads AdSize.MEDIUM_RECTANGLE (300x250) which plays Google AdMob Video and rich-media ads.
  * Seamless, clean design without sponsor/verified headers; instant rendering via prewarmedAdView.
@@ -379,7 +488,19 @@ fun DutyPeVideoAdCard(
     adUnitId: String = AdMobConfig.EARNINGS_AD_UNIT_ID,
     prewarmedAdView: AdView? = null
 ) {
-    var isLoaded by remember { mutableStateOf(prewarmedAdView != null) }
+    val context = LocalContext.current
+    val pooledAd = remember(adUnitId, prewarmedAdView) {
+        prewarmedAdView ?: AdWarmupPool.acquireAdView(context, adUnitId, isMediumRectangle = true)
+    }
+    DisposableEffect(pooledAd, prewarmedAdView) {
+        onDispose {
+            if (prewarmedAdView == null && pooledAd != null) {
+                AdWarmupPool.releaseAdView(pooledAd)
+            }
+        }
+    }
+
+    var isLoaded by remember { mutableStateOf(pooledAd != null) }
     var isFailed by remember { mutableStateOf(false) }
 
     if (!isFailed) {
@@ -389,12 +510,15 @@ fun DutyPeVideoAdCard(
                 .then(if (isLoaded) Modifier.padding(vertical = 6.dp) else Modifier),
             contentAlignment = Alignment.Center
         ) {
-            if (prewarmedAdView != null) {
+            if (pooledAd != null) {
                 AndroidView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(260.dp),
-                    factory = { prewarmedAdView }
+                    factory = {
+                        (pooledAd.parent as? android.view.ViewGroup)?.removeView(pooledAd)
+                        pooledAd
+                    }
                 )
             } else {
                 AndroidView(
@@ -432,7 +556,7 @@ fun DutyPeVideoAdCard(
                                     loadAd(AdRequest.Builder().build())
                                 }
                             }
-                            loadAd(AdRequest.Builder().build())
+                            post { loadAd(AdRequest.Builder().build()) }
                         }
                     }
                 )
@@ -460,7 +584,7 @@ fun AdMobBanner(
                 )
                 this.adUnitId = adUnitId
                 setAdSize(adSize)
-                loadAd(AdRequest.Builder().build())
+                post { loadAd(AdRequest.Builder().build()) }
             }
         }
     )

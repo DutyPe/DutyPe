@@ -53,8 +53,8 @@ android {
 		applicationId = "com.dutype.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 895
-        versionName = "1.0.5"
+        versionCode = 901
+        versionName = "1.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -163,7 +163,7 @@ android {
         // split patches poorly. Uncompressed DEX gives Play a stable byte stream
         // to delta, so small fixes patch closer to their real binary change.
         dex {
-            useLegacyPackaging = false
+            useLegacyPackaging = true
         }
     }
 
@@ -414,8 +414,10 @@ dependencies {
     // Play Integrity API client is pulled in transitively by firebase-appcheck-playintegrity
 
 
-    // DataStore (explicitly aligned with 1.1.3 to match transitive resolution from Firebase sessions)
+    // DataStore (explicitly aligned across all modules to 1.1.3 to prevent AbstractMethodError)
     implementation("androidx.datastore:datastore-preferences:1.1.3")
+    implementation("androidx.datastore:datastore-preferences-core:1.1.3")
+    implementation("androidx.datastore:datastore-core:1.1.3")
     implementation("androidx.datastore:datastore:1.1.3")
 
     // Google Sign-In with Credential Manager

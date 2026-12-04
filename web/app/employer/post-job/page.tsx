@@ -18,9 +18,9 @@ export default function EmployerPostJobRoutePage() {
       launchHeadline="Open Post Job in DutyPe App"
       launchDescription="Continue inside the DutyPe Android app to publish your vacancy in less than 2 minutes."
       bullets={[
-        "48-Hour Free Trial or post for ₹49",
-        "Direct phone calls & WhatsApp with applicants",
-        "Over 300+ verified local workers ready to join"
+        "First job post free · Plans starting from ₹19",
+        "Direct phone calls & WhatsApp with nearby applicants",
+        "Fast local matching for shops, warehouses, homes & offices"
       ]}
     />
   );

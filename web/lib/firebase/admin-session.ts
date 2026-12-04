@@ -76,11 +76,13 @@ export async function getAdminSession(): Promise<AdminSession | null> {
 
 export async function requireAdminSession() {
   if (!isFirebaseAdminConfigured()) {
-    // Fallback for environments where admin credentials are not provisioned.
+    if (process.env.NODE_ENV === "production") {
+      redirect("/admin/login");
+    }
     return {
       uid: "client-only-admin",
       email: "",
-      matchedBy: "Client auth fallback"
+      matchedBy: "Local dev fallback"
     };
   }
 

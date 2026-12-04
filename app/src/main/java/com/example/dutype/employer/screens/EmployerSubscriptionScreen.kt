@@ -217,6 +217,9 @@ fun EmployerSubscriptionScreen(
 
     var isProcessingPayment by remember { mutableStateOf(false) }
     var paymentProcessingMessage by remember { mutableStateOf("Connecting to Razorpay...") }
+    var pendingPaymentType by remember { mutableStateOf("SUBSCRIPTION") }
+    var pendingCustomAmount by remember { mutableStateOf(0L) }
+    var pendingShopName by remember { mutableStateOf("") }
     var successfulSubscription by remember { mutableStateOf<Triple<String, String, Long>?>(null) } // (planName, paymentId, amountRupees)
 
     val razorpayLauncher = rememberLauncherForActivityResult(
@@ -231,19 +234,31 @@ fun EmployerSubscriptionScreen(
             if (paymentId.isNotBlank() && orderId.isNotBlank() && signature.isNotBlank()) {
                 isProcessingPayment = true
                 paymentProcessingMessage = "Verifying payment with bank & activating plan..."
+                val verifyType = pendingPaymentType
+                val paidCustomAmount = pendingCustomAmount
+                val paidShopName = pendingShopName
 
                 viewModel.verifyRazorpayPayment(
                     orderId = orderId,
                     paymentId = paymentId,
                     signature = signature,
-                    type = "SUBSCRIPTION",
+                    type = verifyType,
                     onSuccess = {
                         isProcessingPayment = false
                         viewModel.loadPurchaseData()
                         viewModel.loadPlans()
                         val currentSub = viewModel.activeSubscription.value
                         val activePlan = plans.find { it.id == currentSub.planId }
-                        successfulSubscription = Triple(activePlan?.name ?: "Subscription Plan", paymentId, activePlan?.priceRupees ?: 0L)
+                        successfulSubscription = if (verifyType == "CUSTOM_EMPLOYER_PLAN") {
+                            val title = if (paidShopName.isNotBlank()) {
+                                "$paidShopName (Featured on Employer Home!)"
+                            } else {
+                                "Spotlight Plan (Featured on Employer Home!)"
+                            }
+                            Triple(title, paymentId, paidCustomAmount)
+                        } else {
+                            Triple(activePlan?.name ?: "Subscription Plan", paymentId, activePlan?.priceRupees ?: 0L)
+                        }
                     },
                     onError = { err ->
                         isProcessingPayment = false
@@ -305,6 +320,59 @@ fun EmployerSubscriptionScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            val supporters by remember { EmployerSupportersRepository.observeSupporters() }
+                .collectAsState(initial = EmployerSupportersRepository.SEEDED_SUPPORTERS)
+            val currentUserUid = remember { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }
+            val defaultShopName = remember(employerProfile) {
+                employerProfile?.businessName?.takeIf { it.isNotBlank() }
+                    ?: employerProfile?.ownerName?.takeIf { it.isNotBlank() }
+                    ?: ""
+            }
+
+            PayWhatYouWantSpotlightCard(
+                supporters = supporters,
+                currentUserUid = currentUserUid,
+                defaultShopName = defaultShopName,
+                onPayCustomAmount = { amountRupees, shopName ->
+                    val currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                    if (currentUser == null) {
+                        Toast.makeText(context, "Please login first to pay & rank", Toast.LENGTH_SHORT).show()
+                    } else {
+                        pendingPaymentType = "CUSTOM_EMPLOYER_PLAN"
+                        pendingCustomAmount = amountRupees.toLong()
+                        pendingShopName = shopName
+                        isProcessingPayment = true
+                        paymentProcessingMessage = "Creating custom order for ₹$amountRupees..."
+
+                        viewModel.createRazorpayOrder(
+                            type = "CUSTOM_EMPLOYER_PLAN",
+                            amountRupees = amountRupees,
+                            shopName = shopName,
+                            onReady = { order ->
+                                paymentProcessingMessage = "Opening Razorpay payment gateway..."
+                                val intent = RazorpayPaymentActivity.createIntent(
+                                    context = context,
+                                    orderId = order.orderId,
+                                    amountPaise = order.amountPaise,
+                                    planName = if (shopName.isNotBlank()) "Feature $shopName (₹$amountRupees)" else "Custom Plan (₹$amountRupees)",
+                                    userPhone = currentUser.phoneNumber.orEmpty(),
+                                    userEmail = currentUser.email.orEmpty(),
+                                    keyId = order.keyId
+                                )
+                                razorpayLauncher.launch(intent)
+                                isProcessingPayment = false
+                            },
+                            onError = { err ->
+                                isProcessingPayment = false
+                                Toast.makeText(context, "Order creation failed: $err", Toast.LENGTH_LONG).show()
+                            }
+                        )
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
             val sortedPlans = remember(plans) { plans.sortedBy { it.pricePaise } }
 
             if (sortedPlans.isNotEmpty()) {
@@ -317,6 +385,9 @@ fun EmployerSubscriptionScreen(
                         if (currentUser == null) {
                             Toast.makeText(context, "Please login first to subscribe", Toast.LENGTH_SHORT).show()
                         } else {
+                            pendingPaymentType = "SUBSCRIPTION"
+                            pendingCustomAmount = plan.priceRupees
+                            pendingShopName = defaultShopName
                             isProcessingPayment = true
                             paymentProcessingMessage = "Creating secure Razorpay order..."
 
@@ -324,6 +395,7 @@ fun EmployerSubscriptionScreen(
                                 planId = plan.id,
                                 type = "SUBSCRIPTION",
                                 amountRupees = plan.priceRupees.toInt(),
+                                shopName = defaultShopName,
                                 onReady = { order ->
                                     paymentProcessingMessage = "Opening Razorpay payment gateway..."
                                     val intent = RazorpayPaymentActivity.createIntent(
@@ -610,6 +682,233 @@ private fun openSalesContact(context: android.content.Context) {
             context.startActivity(mail)
         } catch (e2: Exception) {
             Toast.makeText(context, "Email support@dutype.in to talk to sales", Toast.LENGTH_LONG).show()
+        }
+    }
+}
+
+@Composable
+private fun PayWhatYouWantSpotlightCard(
+    supporters: List<EmployerSupporterEntry>,
+    currentUserUid: String?,
+    defaultShopName: String,
+    onPayCustomAmount: (amountRupees: Int, shopName: String) -> Unit
+) {
+    val safeSupporters = if (supporters.isEmpty()) EmployerSupportersRepository.SEEDED_SUPPORTERS else supporters
+    val topOne = safeSupporters.first()
+    val suggestedTopAmount = (topOne.totalPaidRupees + 1L).coerceAtLeast(30L)
+
+    var shopName by remember(defaultShopName) { mutableStateOf(defaultShopName) }
+    var amountText by remember { mutableStateOf(suggestedTopAmount.toString()) }
+
+    val parsedAmount = amountText.trim().toIntOrNull()?.coerceIn(1, 100_000) ?: 0
+    val existingPaidByMe = remember(safeSupporters, currentUserUid) {
+        safeSupporters.firstOrNull { currentUserUid != null && it.id == currentUserUid }?.totalPaidRupees ?: 0L
+    }
+    val projectedTotal = existingPaidByMe + parsedAmount.toLong()
+    val projectedRank = remember(safeSupporters, projectedTotal, currentUserUid) {
+        EmployerSupportersRepository.computeRankForAmount(safeSupporters, projectedTotal, currentUserUid)
+    }
+
+    val quickAmounts = remember(suggestedTopAmount) {
+        listOf(1, 2, 5, 10, 15, 25, suggestedTopAmount.toInt(), 49).distinct().sorted()
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FDF4).bg()),
+        border = BorderStroke(1.5.dp, Color(0xFF10B981))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xFF059669)
+                ) {
+                    Text(
+                        text = "⭐ PAY ANY AMOUNT (₹1+) · HOME SPOTLIGHT",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        letterSpacing = 0.5.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+                Text(
+                    text = "#1 is ₹${topOne.totalPaidRupees}",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFFB45309)
+                )
+            }
+
+            Text(
+                text = "Pay ₹1, ₹2, ₹10, ₹29 or more — feature your Shop/Name on Employer Home",
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Ink900.fg(),
+                lineHeight = 20.sp
+            )
+
+            Text(
+                text = "Every rupee counts toward your Employer Home Leaderboard rank so other shops & employers see your name first. You also unlock Job & Contact credits!",
+                fontSize = 12.sp,
+                color = Ink700.fg(),
+                lineHeight = 17.sp
+            )
+
+            // Current Top 3 Mini Leaderboard Strip
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color.White.bg(),
+                border = BorderStroke(1.dp, Color(0xFFDCFCE7))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Current Top Featured Shops on Employer Home",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Ink600.fg()
+                    )
+                    safeSupporters.take(3).forEachIndexed { idx, entry ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "#${idx + 1}  ${entry.name}",
+                                fontSize = 12.5.sp,
+                                fontWeight = if (idx == 0) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                color = if (idx == 0) Color(0xFFB45309) else Ink900.fg(),
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "₹${entry.totalPaidRupees}",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF059669)
+                            )
+                        }
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = shopName,
+                onValueChange = { if (it.length <= 60) shopName = it },
+                label = { Text("Your Shop / Business / Individual Name", fontSize = 12.sp) },
+                placeholder = { Text("e.g. Sri Sai Traders or Ramesh K.") },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = amountText,
+                onValueChange = { input ->
+                    val digits = input.filter { it.isDigit() }
+                    if (digits.length <= 6) amountText = digits
+                },
+                label = { Text("Amount You Want to Pay (₹1 or more)", fontSize = 12.sp) },
+                prefix = { Text("₹ ", fontWeight = FontWeight.Bold) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Quick Tap Chips
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(quickAmounts.size) { index ->
+                    val amt = quickAmounts[index]
+                    val selected = parsedAmount == amt
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (selected) Color(0xFF059669) else Color.White.bg(),
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) Color(0xFF059669) else Color(0xFFCBD5E1)
+                        ),
+                        modifier = Modifier.clickable { amountText = amt.toString() }
+                    ) {
+                        Text(
+                            text = if (amt.toLong() == suggestedTopAmount) "₹$amt (Take #1)" else "₹$amt",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) Color.White else Ink900.fg(),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
+            if (parsedAmount > 0) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (projectedRank == 1) Color(0xFFFEF3C7) else Color(0xFFE0F2FE),
+                    border = BorderStroke(
+                        1.dp,
+                        if (projectedRank == 1) Color(0xFFF59E0B) else Color(0xFF38BDF8)
+                    )
+                ) {
+                    Text(
+                        text = if (projectedRank == 1) {
+                            "🏆 Paying ₹$parsedAmount puts your name at #1 (Top of Employer Home ahead of ₹${topOne.totalPaidRupees}!)"
+                        } else {
+                            "📍 Paying ₹$parsedAmount puts your name at #$projectedRank on Employer Home (Pay ₹${topOne.totalPaidRupees + 1}+ to take #1!)"
+                        },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (projectedRank == 1) Color(0xFF92400E) else Color(0xFF075985),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            Button(
+                onClick = {
+                    val safeAmount = parsedAmount.coerceAtLeast(1)
+                    val safeName = shopName.trim().ifBlank { "Verified Employer" }
+                    onPayCustomAmount(safeAmount, safeName)
+                },
+                enabled = parsedAmount >= 1,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669))
+            ) {
+                Text(
+                    text = if (parsedAmount >= 1) {
+                        "Pay ₹$parsedAmount & Show My Name (#$projectedRank)"
+                    } else {
+                        "Enter ₹1 or more"
+                    },
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.5.sp,
+                    color = Color.White
+                )
+            }
         }
     }
 }

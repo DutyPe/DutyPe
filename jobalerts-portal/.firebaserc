@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "dutype-860ac"
+  },
+  "targets": {
+    "dutype-860ac": {
+      "hosting": {
+        "jobalerts": [
+          "dutype-jobalerts"
+        ]
+      }
+    }
+  }
+}

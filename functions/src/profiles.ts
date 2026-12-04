@@ -9,8 +9,7 @@
  *
  * Worker profiles are handled in workers.ts (card sync). Referrals complete on the first
  * application / job post, not on profile completion.
- * There is no users/{uid} collection: role = phoneRoles, identity = the role profile,
- * push = user_tokens, money = referral_stats.
+ * Roles = phoneRoles, identity = role profiles + users/{uid}, push = user_tokens, money = referral_stats.
  */
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
@@ -37,15 +36,10 @@ function e164(raw: unknown): string | null {
 }
 
 export const completeRegistration = onCallSecured(
-  { requireAuth: false, enforceAppCheck: false, timeoutSeconds: 25 },
+  { requireAuth: true, enforceAppCheck: false, timeoutSeconds: 25 },
   async (raw: unknown, context) => {
     const data = obj(raw);
-    const uid = context.auth?.uid || (typeof data.uid === "string" && data.uid.trim() ? data.uid.trim() : null);
-    if (!uid) fail("unauthenticated", "Sign in with your mobile number first");
-    if (!context.auth) {
-      const verifiedUser = await admin.auth().getUser(uid).catch(() => null);
-      if (!verifiedUser) fail("unauthenticated", "User account not recognized");
-    }
+    const uid = context.auth!.uid;
 
     let phone = e164(data.phone) || e164(context.auth?.token?.phone_number);
     if (!phone) {

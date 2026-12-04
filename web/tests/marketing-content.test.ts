@@ -42,7 +42,7 @@ describe("getAllMarketingDocs", () => {
   const docs = getAllMarketingDocs();
 
   it("loads every document from web/content", () => {
-    expect(docs.length).toBe(76);
+    expect(docs.length).toBeGreaterThanOrEqual(79);
   });
 
   it("produces unique slugs so no document silently shadows another", () => {

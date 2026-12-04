@@ -131,9 +131,11 @@ export const jobDirectoryCategories = [
 export type JobDirectoryCategory = (typeof jobDirectoryCategories)[number];
 
 export const jobDirectoryCities = [
-  "Hyderabad", "Bangalore", "Delhi", "Mumbai", "Ahmedabad", "Vijayawada", "Warangal",
-  "Tirupati", "Guntur", "Kakinada", "Karimnagar", "Nellore", "Anantapur",
-  "Nizamabad", "Rajahmundry", "Khammam"
+  "Hyderabad", "Bengaluru", "Bangalore", "Delhi", "Mumbai", "Chennai", "Kolkata", "Pune",
+  "Ahmedabad", "Jaipur", "Lucknow", "Surat", "Kochi", "Visakhapatnam", "Patna", "Indore",
+  "Nagpur", "Chandigarh", "Bhopal", "Bhubaneswar", "Vijayawada", "Warangal", "Tirupati",
+  "Guntur", "Kakinada", "Karimnagar", "Nellore", "Anantapur", "Nizamabad", "Rajahmundry",
+  "Khammam"
 ];
 
 export function getJobDiscovery(searchText = "", requestedCity = "") {
@@ -288,10 +290,25 @@ type CategoryDetails = {
 
 const cityNames: Record<string, string> = {
   hyderabad: "Hyderabad",
+  bengaluru: "Bengaluru",
   bangalore: "Bangalore",
   delhi: "Delhi",
   mumbai: "Mumbai",
+  chennai: "Chennai",
+  kolkata: "Kolkata",
+  pune: "Pune",
   ahmedabad: "Ahmedabad",
+  jaipur: "Jaipur",
+  lucknow: "Lucknow",
+  surat: "Surat",
+  kochi: "Kochi",
+  visakhapatnam: "Visakhapatnam",
+  patna: "Patna",
+  indore: "Indore",
+  nagpur: "Nagpur",
+  chandigarh: "Chandigarh",
+  bhopal: "Bhopal",
+  bhubaneswar: "Bhubaneswar",
   vijayawada: "Vijayawada",
   warangal: "Warangal",
   anantapur: "Anantapur",
