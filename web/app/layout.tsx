@@ -63,6 +63,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <meta httpEquiv="Content-Security-Policy" content="upgrade-insecure-requests" />
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5503082977524600"
+          crossOrigin="anonymous"
+        />
       </head>
       <body className={`${bodyFont.variable} ${displayFont.variable}`}>
         {children}
