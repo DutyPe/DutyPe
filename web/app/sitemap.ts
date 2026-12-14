@@ -1,38 +1,40 @@
 import type { MetadataRoute } from "next";
 
-import { SITE_URL, getKnownLegacySlugs } from "@/lib/public-site";
+import { CAREER_GUIDES } from "@/lib/guides";
+import { SITE_URL } from "@/lib/public-site";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const canonicalRoutes = [
     "",
-    "/jobs",
-    "/govtjobsalerts",
-    "/jobalerts",
-    ...getKnownLegacySlugs().map((slug) => `/${slug}`)
+    "/about",
+    "/guides",
+    ...CAREER_GUIDES.map((guide) => `/guides/${guide.slug}`),
+    "/employer",
+    "/safety",
+    "/contact",
+    "/faq",
+    "/privacy",
+    "/terms",
+    "/refund",
   ];
 
   const routes = [...new Set(canonicalRoutes)];
 
-  const staticEntries: MetadataRoute.Sitemap = routes.map((route) => ({
+  return routes.map((route) => ({
     url: `${SITE_URL}${route}`,
     changeFrequency:
-      route === ""
-        ? "daily"
-        : route === "/jobs" || route.startsWith("/jobs-in-")
-          ? "daily"
-          : route === "/privacy" || route === "/terms" || route === "/refund"
-            ? "yearly"
-            : "weekly",
+      route === "" || route === "/guides"
+        ? "weekly"
+        : route === "/privacy" || route === "/terms" || route === "/refund"
+          ? "yearly"
+          : "monthly",
     priority:
       route === ""
         ? 1
-        : route === "/jobs" || route.startsWith("/jobs-in-") || route.endsWith("-jobs")
+        : route === "/guides" || route.startsWith("/guides/") || route === "/about"
           ? 0.9
-          : 0.6
+          : 0.7,
   }));
-
-  // Job pages are not listed: jobs live in the app (the website reads no job data).
-  return staticEntries;
 }

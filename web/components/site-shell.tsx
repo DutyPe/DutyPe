@@ -29,7 +29,22 @@ export function SiteShell({ children, plain }: { children: ReactNode; plain?: bo
               <div key={group.title} className="footer-group">
                 <h2 className="footer-title">{group.title}</h2>
                 <div className="footer-link-list">
-                  {group.links.map((link) => <Link key={link.href} href={link.href}>{link.label}</Link>)}
+                  {group.links.map((link) =>
+                    link.href.startsWith("http") || link.href.startsWith("mailto:") ? (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        target={link.href.startsWith("http") ? "_blank" : undefined}
+                        rel={link.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                      >
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link key={link.href} href={link.href}>
+                        {link.label}
+                      </Link>
+                    )
+                  )}
                 </div>
               </div>
             ))}

@@ -130,7 +130,7 @@ object AnnouncementManager {
                 trimmed.equals("dutype://hungr-survey", ignoreCase = true) ||
                 trimmed.equals("hungr-survey", ignoreCase = true) ||
                 trimmed.equals("hungr", ignoreCase = true) -> {
-                    navController.navigate(Routes.promoShowcaseRoute("hungr"))
+                    navController.navigate(Routes.promoShowcaseRoute("active_campaign"))
                 }
 
                 trimmed.equals("spin", ignoreCase = true) ||

@@ -842,6 +842,10 @@ private fun ApplicationSentSuccess(
         Spacer(modifier = Modifier.height(20.dp))
 
         // Paytm-style high-converting sponsor card after job application
+        val reviewContext = LocalContext.current
+        LaunchedEffect(Unit) {
+            com.example.dutype.utils.AppReviewHelper.recordPositiveActionAndTryReview(reviewContext)
+        }
         com.example.dutype.ads.DutyPePostActionAdCard()
     }
 }

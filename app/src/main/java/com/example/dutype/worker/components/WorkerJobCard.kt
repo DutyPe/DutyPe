@@ -260,7 +260,8 @@ private fun JobCardInternal(
                             fontWeight = FontWeight.Bold
                         ),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                 }
 
@@ -340,14 +341,19 @@ private fun JobCardInternal(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.Bottom) {
+                Row(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalAlignment = Alignment.Bottom
+                ) {
                     Text(
                         text = payDisplay,
                         style = MaterialTheme.typography.labelMedium.copy(
                             color = WorkerColors.Success,
                             fontWeight = FontWeight.Bold,
                             fontSize = if (payUnit == null) 16.sp else 17.sp
-                        )
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (payUnit != null) {
                         Text(
@@ -356,12 +362,15 @@ private fun JobCardInternal(
                                 color = WorkerColors.TextSecondary,
                                 fontWeight = FontWeight.Normal,
                                 fontSize = 13.sp
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
                 if (!isClosed) {
+                    Spacer(modifier = Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
@@ -375,7 +384,9 @@ private fun JobCardInternal(
                                 color = Color.White,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

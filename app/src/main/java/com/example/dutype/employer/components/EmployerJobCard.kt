@@ -147,7 +147,9 @@ fun EmployerJobCard(
                     Text(
                         text = com.example.dutype.utils.DateTimeUtils.formatRelativeTime(jobPosting.createdAt),
                         style = AppTypography.caption,
-                        color = EmployerColors.TextSecondary
+                        color = EmployerColors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
 
                     if (showActions) {
@@ -262,7 +264,9 @@ fun EmployerJobCard(
                             text = "${applications.size} ${if (applications.size == 1) "Worker" else "Workers"} Applied! Call & Hire Directly",
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
-                            color = Color(0xFF15803D).fg()
+                            color = Color(0xFF15803D).fg(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -555,13 +559,17 @@ fun EmployerJobCard(
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF0F172A).fg(),
-                                        lineHeight = 18.sp
+                                        lineHeight = 18.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "Verified $catDisplayName skills · Available for duty",
                                         fontSize = 11.5.sp,
                                         color = Color(0xFF15803D).fg(),
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -584,7 +592,10 @@ fun EmployerJobCard(
                             text = "Open Hiring Room & Connect Workers",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.White)
@@ -753,7 +764,9 @@ private fun JobDetailsRow(jobPosting: JobListing) {
             Text(
                 text = jobPosting.payText,
                 style = AppTypography.price,
-                color = EmployerColors.TextPrimary
+                color = EmployerColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 

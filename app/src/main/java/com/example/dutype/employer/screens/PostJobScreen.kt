@@ -784,6 +784,7 @@ private class PostJobController(
             Toast.makeText(context, context.getString(R.string.post_job_success), Toast.LENGTH_SHORT).show()
             try {
                 onReviewTrigger?.invoke()
+                com.example.dutype.utils.AppReviewHelper.recordPositiveActionAndTryReview(context)
             } catch (e: Exception) {
                 Timber.e(e, "Review trigger failed after job post")
             }

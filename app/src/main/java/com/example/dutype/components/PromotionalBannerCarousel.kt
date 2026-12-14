@@ -50,6 +50,22 @@ data class HomePromoSlide(
 )
 
 fun announcementToSlide(announcement: com.example.dutype.models.Announcement): HomePromoSlide {
+    val isHungr = announcement.title.contains("hungr", ignoreCase = true) ||
+        (announcement.actionRoute?.contains("hungr", ignoreCase = true) == true) ||
+        (announcement.actionRoute?.contains("active_campaign", ignoreCase = true) == true)
+    if (isHungr) {
+        return HomePromoSlide(
+            tag = "🟢 LIVE NOW · HUNGR APP",
+            tagBgColor = Color(0xFF2E8B57),
+            headline = announcement.title.ifBlank { "Hungr App is Live Now! 🥞" },
+            subheadline = announcement.message,
+            cta = "Install & Order",
+            targetKey = announcement.actionRoute?.takeIf { it.isNotBlank() } ?: "showcase:active_campaign",
+            gradientColors = listOf(Color(0xFF9E1022), Color(0xFF730916), Color(0xFF5C0611)),
+            ctaBgColor = Color(0xFFF5A623),
+            ctaTextColor = Color(0xFF3A0C0E)
+        )
+    }
     val (tag, tagBg, gradient) = when (announcement.type) {
         com.example.dutype.models.AnnouncementType.PROMOTION -> Triple(
             "🎁 SPECIAL PROMOTION",
@@ -91,6 +107,23 @@ fun announcementToSlide(announcement: com.example.dutype.models.Announcement): H
 }
 
 fun showcaseToSlide(showcase: com.example.dutype.models.PromoShowcase): HomePromoSlide {
+    val isHungr = showcase.id.equals("active_campaign", ignoreCase = true) ||
+        showcase.id.contains("hungr", ignoreCase = true) ||
+        showcase.title.contains("hungr", ignoreCase = true)
+    if (isHungr) {
+        return HomePromoSlide(
+            tag = "🟢 LIVE NOW · HUNGR APP",
+            tagBgColor = Color(0xFF2E8B57),
+            headline = showcase.title.ifBlank { "Hungr App is Live Now! 🥞" },
+            subheadline = showcase.tagline.ifBlank { showcase.aboutDescription },
+            cta = "Install & Order",
+            targetKey = "showcase:${showcase.id}",
+            gradientColors = listOf(Color(0xFF9E1022), Color(0xFF730916), Color(0xFF5C0611)),
+            ctaBgColor = Color(0xFFF5A623),
+            ctaTextColor = Color(0xFF3A0C0E),
+            imageUrl = showcase.heroImageUrl
+        )
+    }
     val tag = if (showcase.categoryBadge.isNotBlank()) {
         "🌟 ${showcase.categoryBadge.uppercase()}"
     } else {

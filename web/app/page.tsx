@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CategoryGrid, CityLinks, JobSearchForm } from "@/components/public/job-discovery";
 import { SiteIcon } from "@/components/site-icon";
 import { SiteShell } from "@/components/site-shell";
+import { CAREER_GUIDES } from "@/lib/guides";
 import {
   PLAY_STORE_URL,
   coreSeoKeywords,
@@ -117,54 +118,44 @@ const FEATURED_JOB_PILLARS = [
 
 const HOME_FAQS = [
   {
-    question: "How to find daily wage work?",
-    answer: "Daily wage work can be found by directly connecting with local businesses, contractors, and retail shops looking for same-day labor. DutyPe eliminates the hassle of waiting at labor addas or dealing with middlemen by listing verified, daily-wage openings within 5 to 10 km of your location with upfront pay rates.",
-    cta: "Download the DutyPe app on the Google Play Store today to browse active daily wage jobs and start working near your home."
+    question: "What are the typical daily and monthly pay ranges for warehouse, delivery, helper, and driver roles in India?",
+    answer:
+      "In metro hubs such as Bengaluru, Hyderabad, Delhi NCR, Mumbai, Pune, and Chennai, daily-shift warehouse pickers, packers, and helpers typically earn ₹550 to ₹850 per 8-to-9 hour shift, while Tier-2 cities usually pay ₹450 to ₹650 per shift. Full-time on-roll warehouse associates earn ₹14,000 to ₹22,000 per month plus overtime. Delivery riders generally earn ₹18,000 to ₹32,000 per month depending on city demand and order volume, and commercial LMV/van drivers earn ₹18,000 to ₹28,000 per month."
   },
   {
-    question: "How to work for daily pay?",
-    answer: "Working for daily pay involves taking on short-term gigs, loading/unloading shifts, or helper tasks where wages are disbursed at the end of each completed shift. DutyPe connects you directly to verified local employers and warehouse hubs who guarantee instant, same-day payouts directly via cash or UPI.",
-    cta: "Download the DutyPe app on the Google Play Store now to apply for daily-paying roles and secure your earnings today."
+    question: "How does DutyPe verify employers and keep hiring 0% commission for workers?",
+    answer:
+      "Every employer registers with verified mobile and business details before posting local shifts or monthly openings. DutyPe charges zero brokerage, registration, or commission fees to workers—job seekers connect directly with verified neighborhood employers and HR contacts."
   },
   {
-    question: "How to find gig work near me?",
-    answer: "The quickest way to find gig work near you is to look for hyperlocal opportunities in delivery, loading, retail assistance, or event setups that match your current skills. DutyPe uses smart GPS-based matching to instantly show you verified on-demand shifts and gig tasks right in your neighborhood.",
-    cta: "Download the DutyPe app on the Google Play Store to unlock flexible local gigs and start earning on your own schedule."
+    question: "What documents should workers carry for same-day shifts or direct HR factory roles?",
+    answer:
+      "Carry your original Aadhaar card and PAN card for identity and KYC verification, an active bank account passbook or UPI ID in your own name for wage transfers, and 2 passport-size photographs. For technical, ITI, or driving jobs, also carry your trade certificate or valid commercial driving licence."
   },
   {
-    question: "Where can I find daily-paying shifts?",
-    answer: "Daily-paying shifts are commonly available across logistics hubs, distribution centers, supermarkets, and construction projects. DutyPe aggregates all verified daily-paying shifts in your area into a single live feed, allowing you to view transparent wages, shift timings, and employer details upfront.",
-    cta: "Download the DutyPe app from the Google Play Store now to claim your first daily-paying shift today."
+    question: "How do same-day cash or UPI shift payouts work?",
+    answer:
+      "For daily-wage and short-term shifts, the employer states the payout mode—direct cash or instant UPI transfer—and the exact shift rate upfront in the job post. Once your shift is completed and attendance is confirmed by the site supervisor or shop owner, wages are settled directly without middleman deductions."
   },
   {
-    question: "How can warehouse workers find same-day placement jobs in their area?",
-    answer: "Finding same-day warehouse placement usually requires contacting multiple staffing agencies or visiting distant industrial zones in person. With DutyPe, warehouse workers can instantly discover verified packing, sorting, and loading shifts near them, skip lengthy paperwork, and get placed on the same day.",
-    cta: "Download the DutyPe app on the Google Play Store today to secure same-day warehouse shifts near you."
+    question: "How can I spot and avoid fake job agents or upfront-fee scams?",
+    answer:
+      "Genuine employers on DutyPe never ask for registration fees, uniform charges, training deposits, or document-processing money before hiring. Avoid anyone asking you to transfer money via UPI or QR code to confirm an interview, and never share bank OTPs or hand over original identity documents."
   },
   {
-    question: "How to find helpers or temporary workers near me?",
-    answer: "Finding reliable temporary workers or helpers is fastest when you post immediate requirements to a hyper-local network of active daily laborers. DutyPe enables shop owners, warehouse supervisors, and event managers to post open requirements in under 60 seconds and hire background-verified helpers with zero commissions.",
-    cta: "Download the DutyPe app from Google Play or post your requirement today to get matched with skilled local helpers within minutes."
+    question: "Do full-time warehouse and factory jobs include overtime or PF/ESIC benefits?",
+    answer:
+      "Many on-roll warehouse, logistics, and manufacturing roles offer statutory PF (Provident Fund) and ESIC medical coverage along with overtime pay (often 1.5x to 2x the hourly base rate) and night-shift allowances of ₹100 to ₹150 per shift. Always confirm whether the quoted pay is gross CTC or monthly in-hand take-home."
   },
   {
-    question: "How to apply at Pepu Ahmedabad (or local warehousing hubs)?",
-    answer: "Applying for shifts at prominent warehousing clusters like Pepu in Ahmedabad or major distribution hubs typically requires direct recruiter links or on-site supervisor contacts. DutyPe partners with logistics employers and warehousing networks across major hubs to list instant entry-level helper, sorting, and packing shifts with zero brokerage fees.",
-    cta: "Download the DutyPe app on the Google Play Store now to view open warehouse hub shifts in Ahmedabad and get hired immediately."
+    question: "How fast can small shops, clinics, and warehouses hire local staff on DutyPe?",
+    answer:
+      "Local businesses can post a shift or monthly opening in under a minute with exact work location, shift timings, and pay range. Because DutyPe matches candidates within a 5 to 10 km radius, nearby workers can respond and call or message directly on the same day."
   },
   {
-    question: "How to apply for warehouse helper jobs instantly?",
-    answer: "To apply for warehouse helper jobs instantly without resume screenings or third-party recruiters, you need a direct-contact mobile hiring platform. DutyPe lets you apply for verified warehouse helper, loader, and inventory shifts with a single tap, connecting you directly with warehouse supervisors via call or WhatsApp.",
-    cta: "Download the DutyPe app on the Google Play Store today to apply and start your warehouse job without delay."
-  },
-  {
-    question: "Do part-time jobs offer daily payouts?",
-    answer: "Yes, many part-time roles—especially in warehouse inventory handling, shop assistance, delivery, and event management—offer same-day or end-of-shift payouts. DutyPe specifically tags all part-time listings that offer daily payouts so you know exactly when and how much you will be paid before accepting a shift.",
-    cta: "Download the DutyPe app on the Google Play Store now to discover part-time jobs with guaranteed daily pay."
-  },
-  {
-    question: "How to get matched with local employers looking for immediate daily staff?",
-    answer: "Getting matched with employers who need immediate daily staff requires a real-time platform that pairs active local job seekers with urgent hiring requests. DutyPe’s location-based matching algorithm connects you instantly with nearby shops, warehouses, and contractors actively hiring for daily shifts right now.",
-    cta: "Download the DutyPe app on Google Play today and turn on availability to start receiving immediate daily job offers."
+    question: "What should I do if a job listing asks for money or misrepresents wages?",
+    answer:
+      "Do not pay any fee or proceed with the interview. Flag the listing immediately inside the DutyPe app or email support@dutype.in with the job title and phone number so our moderation team can investigate and suspend offending accounts."
   }
 ];
 
@@ -176,7 +167,7 @@ const homeFaqSchema = {
     name: faq.question,
     acceptedAnswer: {
       "@type": "Answer",
-      text: `${faq.answer} ${faq.cta}`
+      text: faq.answer
     }
   }))
 };
@@ -194,9 +185,6 @@ export default function HomePage() {
           <span className="section-label" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
             <SiteIcon name="map-pin" /> ALL-INDIA HYPERLOCAL JOB MARKETPLACE
           </span>
-          <a href="https://jobs.dutype.in" target="_blank" rel="noopener noreferrer" className="text-link">
-            Govt &amp; PSU Alerts at jobs.dutype.in <SiteIcon name="arrow-up-right" />
-          </a>
         </div>
 
         <h1 style={{ fontSize: "clamp(2rem, 5vw, 3.2rem)", fontWeight: 800, lineHeight: 1.15, margin: "16px 0 12px" }}>
@@ -252,126 +240,60 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SUBDOMAIN JOB PORTALS SHOWCASE (#10) */}
-      <section className="discovery-section" style={{ marginTop: 22 }}>
+      {/* EDITORIAL CAREER & WORKER GUIDES */}
+      <section className="discovery-section" style={{ marginTop: 22 }} aria-labelledby="home-guides-heading">
         <div className="discovery-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
           <div>
-            <span className="section-label" style={{ color: "#087f68", fontWeight: 700 }}>DUTYPE LIVE JOB PORTALS NETWORK</span>
-            <h2 style={{ fontSize: "1.65rem", fontWeight: 800, margin: "4px 0 0" }}>Explore Our Govt &amp; Direct HR Job Subdomains</h2>
+            <span className="section-label" style={{ color: "#087f68", fontWeight: 700 }}>CAREER &amp; WORKER GUIDES</span>
+            <h2 id="home-guides-heading" style={{ fontSize: "1.65rem", fontWeight: 800, margin: "4px 0 0" }}>
+              Practical Handbooks for Local Workers &amp; Employers
+            </h2>
             <p style={{ color: "#64748b", margin: "4px 0 0", fontSize: 14 }}>
-              Dedicated portals for State &amp; Central Sarkari Naukri, Admit Cards, Exam Tools, and Direct Factory HR Hiring.
+              Wage benchmarks across Indian cities, scam-prevention checklists, and onboarding document guides.
             </p>
           </div>
-          <Link href="/visitors" className="text-link" style={{ fontWeight: 700 }}>
-            Live Subdomain Visitor Counter <SiteIcon name="arrow-right" />
+          <Link href="/guides" className="text-link" style={{ fontWeight: 700 }}>
+            All 6 worker guides <SiteIcon name="arrow-right" />
           </Link>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
-          <a
-            href="https://jobs.dutype.in"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              background: "#f8fafc",
-              borderRadius: 14,
-              border: "1.5px solid #cbd5e1",
-              padding: 18,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: 10,
-              textDecoration: "none"
-            }}
-          >
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ background: "#0A2540", color: "#ffffff", fontSize: 11, fontWeight: 800, padding: "3px 9px", borderRadius: 999 }}>
-                  jobs.dutype.in
-                </span>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#dc2626" }}>ALL INDIA · 28 STATES</span>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+          {CAREER_GUIDES.slice(0, 4).map((guide) => (
+            <Link
+              key={guide.slug}
+              href={`/guides/${guide.slug}`}
+              style={{
+                background: "#ffffff",
+                borderRadius: 14,
+                border: "1px solid #e2e8f0",
+                padding: 18,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: 10,
+                textDecoration: "none",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.03)"
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <span style={{ background: "#ecfdf5", color: "#065f46", fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: 999 }}>
+                    {guide.category}
+                  </span>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: "#64748b" }}>{guide.readTime}</span>
+                </div>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", margin: "0 0 6px", lineHeight: 1.35 }}>
+                  {guide.shortTitle}
+                </h3>
+                <p style={{ fontSize: 13, color: "#475569", margin: 0, lineHeight: 1.55 }}>
+                  {guide.description}
+                </p>
               </div>
-              <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0f172a", margin: "0 0 6px" }}>
-                State &amp; Central Govt Job Alerts
-              </h3>
-              <p style={{ fontSize: 13, color: "#475569", margin: 0, lineHeight: 1.5 }}>
-                TSPSC, APPSC, SSC, UPSC, RRB Railway, Bank, Police &amp; 10th/12th Pass Sarkari notifications with direct Apply links.
-              </p>
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: "#087f68", display: "inline-flex", alignItems: "center", gap: 4 }}>
-              Open jobs.dutype.in <SiteIcon name="arrow-up-right" />
-            </div>
-          </a>
-
-          <a
-            href="https://govtjobsalerts.dutype.in"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              background: "#eff6ff",
-              borderRadius: 14,
-              border: "1.5px solid #bfdbfe",
-              padding: 18,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: 10,
-              textDecoration: "none"
-            }}
-          >
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ background: "#046BD2", color: "#ffffff", fontSize: 11, fontWeight: 800, padding: "3px 9px", borderRadius: 999 }}>
-                  govtjobsalerts.dutype.in
-                </span>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#1d4ed8" }}>UPDATES &amp; TOOLS</span>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#087f68", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                Read guide <SiteIcon name="arrow-right" />
               </div>
-              <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0f172a", margin: "0 0 6px" }}>
-                GovtJobAlerts, Results &amp; Exam Calculators
-              </h3>
-              <p style={{ fontSize: 13, color: "#334155", margin: 0, lineHeight: 1.5 }}>
-                New Updates, Upcoming Forms, Admit Cards, Sarkari Results plus Age Calculator, Marks Calculator &amp; Photo Compressor.
-              </p>
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: "#046BD2", display: "inline-flex", alignItems: "center", gap: 4 }}>
-              Open govtjobsalerts.dutype.in <SiteIcon name="arrow-up-right" />
-            </div>
-          </a>
-
-          <a
-            href="https://jobalerts.dutype.in"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              background: "#fefce8",
-              borderRadius: 14,
-              border: "1.5px solid #fde68a",
-              padding: 18,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: 10,
-              textDecoration: "none"
-            }}
-          >
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ background: "#0B2340", color: "#FFD54F", fontSize: 11, fontWeight: 800, padding: "3px 9px", borderRadius: 999 }}>
-                  jobalerts.dutype.in
-                </span>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#15803d" }}>DIRECT HR · 0% FEE</span>
-              </div>
-              <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0f172a", margin: "0 0 6px" }}>
-                Direct HR Factory, ITI &amp; Company Jobs
-              </h3>
-              <p style={{ fontSize: 13, color: "#334155", margin: 0, lineHeight: 1.5 }}>
-                Call HR directly for Helper, CNC Operator, ITI Trainee, Diploma, Packing Boy &amp; Warehouse ON-ROLL plant jobs.
-              </p>
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: "#b45309", display: "inline-flex", alignItems: "center", gap: 4 }}>
-              Open jobalerts.dutype.in <SiteIcon name="arrow-up-right" />
-            </div>
-          </a>
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -598,34 +520,43 @@ export default function HomePage() {
                 <SiteIcon name="chevron-down" />
               </summary>
               <div style={{ padding: "8px 4px 16px", color: "#334155", fontSize: "0.93rem", lineHeight: 1.65 }}>
-                <p style={{ margin: "0 0 10px 0" }}>{faq.answer}</p>
-                <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8, padding: "10px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-                  <span style={{ color: "#166534", fontWeight: 600, fontSize: "0.88rem" }}>
-                    {faq.cta}
-                  </span>
-                  <a
-                    href={PLAY_STORE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="button"
-                    style={{
-                      fontSize: "0.82rem",
-                      padding: "6px 12px",
-                      background: "#087f68",
-                      color: "#ffffff",
-                      borderRadius: 6,
-                      fontWeight: 700,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4
-                    }}
-                  >
-                    Get App <SiteIcon name="arrow-up-right" />
-                  </a>
-                </div>
+                <p style={{ margin: 0 }}>{faq.answer}</p>
               </div>
             </details>
           ))}
+        </div>
+
+        <div style={{ maxWidth: 840, margin: "22px auto 0", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 14, padding: "18px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+          <div>
+            <strong style={{ color: "#14532d", fontSize: "1rem", display: "block" }}>
+              Ready to browse verified local shifts or post a requirement?
+            </strong>
+            <span style={{ color: "#166534", fontSize: "0.88rem" }}>
+              Connect directly with nearby employers or read our worker guides before your first shift.
+            </span>
+          </div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Link href="/guides" className="button ghost" style={{ fontSize: "0.86rem" }}>
+              Read Worker Guides
+            </Link>
+            <a
+              href={PLAY_STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="button"
+              style={{
+                fontSize: "0.86rem",
+                background: "#087f68",
+                color: "#ffffff",
+                fontWeight: 700,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4
+              }}
+            >
+              Get DutyPe App <SiteIcon name="arrow-up-right" />
+            </a>
+          </div>
         </div>
       </section>
 

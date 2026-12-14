@@ -778,12 +778,12 @@ fun HomeSectionsContent(
         onLocationBarAlphaChange(locationBarAlpha)
     }
 
-    // Promotional Carousel matching top banner requirement - shows live announcements & brand showcases dynamically
+    // Promotional Carousel matching top banner requirement - shows live announcements & brand showcases first, then Spin & Win
     val dynamicPromoSlides = remember(announcements, showcases) {
         val announcementSlides = announcements.filter { it.isActive }.map { com.example.dutype.components.announcementToSlide(it) }
         val showcaseSlides = showcases.filter { it.active }.map { com.example.dutype.components.showcaseToSlide(it) }
         val spinAndWinSlide = com.example.dutype.components.getSpinAndWinSlide()
-        (listOf(spinAndWinSlide) + announcementSlides + showcaseSlides).distinctBy { it.targetKey.ifBlank { it.headline } }
+        (announcementSlides + showcaseSlides + listOf(spinAndWinSlide)).distinctBy { it.targetKey.ifBlank { it.headline } }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -2209,6 +2209,7 @@ fun HighlightedWorkerJobCard(
             ) {
                 // Soft Pill Badges
                 Row(
+                    modifier = Modifier.weight(1f, fill = false),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -2223,6 +2224,8 @@ fun HighlightedWorkerJobCard(
                             color = Color(0xFF1D4ED8).fg(),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
                     }
@@ -2238,6 +2241,8 @@ fun HighlightedWorkerJobCard(
                             color = Color(0xFF15803D).fg(),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
                     }
@@ -2254,11 +2259,14 @@ fun HighlightedWorkerJobCard(
                                 color = Color(0xFFB45309).fg(),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
+                                maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                             )
                         }
                     }
                 }
+
+                Spacer(Modifier.width(8.dp))
 
                 // Black Apply Now Pill Button
                 Surface(

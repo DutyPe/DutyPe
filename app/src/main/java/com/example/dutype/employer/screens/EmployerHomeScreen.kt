@@ -1647,52 +1647,6 @@ fun DashboardContent(
                     }
                 }
 
-                // Bento Grid Metrics Cards (Active Job Ring, Call-ready Heartbeat, Nearby)
-                item(key = "employer_bento_grid") {
-                    val firstJob = activeOpenJobs.firstOrNull()
-                    val activeJobTitle = when {
-                        firstJob != null && firstJob.title.isNotBlank() -> firstJob.title
-                        activeOpenJobs.isNotEmpty() -> "Active Job"
-                        else -> "No Active Jobs"
-                    }
-                    val matchCount = if (firstJob != null) {
-                        applicationsByJobId[firstJob.id]?.size ?: firstJob.applicationCount
-                    } else {
-                        0
-                    }
-                    val totalMatches = if (firstJob != null) {
-                        maxOf(firstJob.vacancies, matchCount, 1)
-                    } else {
-                        0
-                    }
-                    val callReadyCount = uncontactedApplications.size
-                    val nearbyCount = unacceptedUrgentResponses.size
-
-                    Box(modifier = Modifier.cascadeEnter(index = 1)) {
-                        EmployerBentoGrid(
-                            activeJobTitle = activeJobTitle,
-                            matchCount = matchCount,
-                            totalMatches = totalMatches,
-                            callReadyCount = callReadyCount,
-                            nearbyCount = nearbyCount,
-                            onActiveJobClick = {
-                                if (firstJob != null) {
-                                    navController.navigate(Routes.employerApplicationsJobRoute(firstJob.id))
-                                } else {
-                                    navController.navigate(Routes.EMPLOYER_MY_JOBS)
-                                }
-                            },
-                            onCallReadyClick = {
-                                navController.navigate(Routes.EMPLOYER_APPLICATIONS)
-                            },
-                            onNearbyClick = {
-                                navController.navigate(Routes.employerPostUrgentNeedRoute(null))
-                            },
-                            modifier = Modifier.padding(bottom = 24.dp)
-                        )
-                    }
-                }
-
                 // 5. Referral Free Post Reward (if employer has earned referral posts)
                 if (referralPostsLeft > 0) {
                     item(key = "referral_post") {
@@ -1707,38 +1661,55 @@ fun DashboardContent(
                     }
                 }
 
-                // 6. Active Openings & Instant Jobs Management
-                val activeUrgentNeeds = urgentRequests.filter { !it.status.equals("completed", ignoreCase = true) && !it.status.equals("cancelled", ignoreCase = true) }
-                if (hasActiveJobs || activeUrgentNeeds.isNotEmpty()) {
+                // 6. Posted Jobs & Instant Jobs Management
+                val activeUrgentNeeds = urgentRequests.filter {
+                    !it.status.equals("completed", ignoreCase = true) &&
+                        !it.status.equals("cancelled", ignoreCase = true) &&
+                        !it.status.equals("deleted", ignoreCase = true)
+                }
+                val postedJobsToShow = if (activeOpenJobs.isNotEmpty()) activeOpenJobs else recentJobs.take(5)
+                if (postedJobsToShow.isNotEmpty() || activeUrgentNeeds.isNotEmpty()) {
                     item(key = "active_openings_label") {
                         EmployerSectionLabel(
-                            text = stringResource(R.string.employer_home_active_openings),
+                            text = if (hasActiveJobs) {
+                                stringResource(R.string.employer_home_active_openings)
+                            } else {
+                                stringResource(R.string.auto_recent_job_postings)
+                            },
                             modifier = Modifier.padding(bottom = 12.dp)
                         )
                     }
 
-                    // Regular Vacancy Postings
-                    items(activeOpenJobs, key = { it.id }) { job ->
-                        val jobIndex = activeOpenJobs.indexOf(job)
-                        val jobApps = applicationsByJobId[job.id].orEmpty()
-                        val count = maxOf(job.applicationCount, jobApps.size)
-                        Box(modifier = Modifier.cascadeEnter(index = 4 + jobIndex.coerceAtMost(5))) {
-                            EmployerJobManagementCard(
-                                title = job.title,
-                                applicantCount = count,
-                                isUrgent = job.urgency.equals("HIGH", ignoreCase = true),
-                                facepile = jobApps.take(3).map {
-                                    EmployerFacepileItem(it.workerName, it.workerPhoto)
+                    // Full Posted Job Cards on Employer Home
+                    items(postedJobsToShow, key = { it.id }) { job ->
+                        val jobIndex = postedJobsToShow.indexOf(job)
+                        Box(
+                            modifier = Modifier
+                                .padding(bottom = 12.dp)
+                                .cascadeEnter(index = 4 + jobIndex.coerceAtMost(5))
+                        ) {
+                            EmployerJobCard(
+                                jobPosting = job,
+                                applications = applicationsByJobId[job.id].orEmpty(),
+                                onEditClick = { jobId ->
+                                    val currentTime = System.currentTimeMillis()
+                                    if (!JobEditPolicy.canEdit(job.createdAt, currentTime)) {
+                                        Toast.makeText(
+                                            context,
+                                            JobEditPolicy.blockedMessage(job.createdAt, currentTime),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } else {
+                                        navController.navigate(Routes.editJobRoute(jobId))
+                                    }
                                 },
-                                onReviewClick = {
-                                    navController.navigate(
-                                        Routes.employerApplicationsJobRoute(job.id)
-                                    )
+                                onViewApplicationsClick = { jobId ->
+                                    navController.navigate(Routes.employerApplicationsJobRoute(jobId))
                                 },
-                                onShareClick = {
-                                    onShareJob(job.id, job.title)
+                                onShareClick = { jobId ->
+                                    onShareJob(jobId, job.title)
                                 },
-                                modifier = Modifier.padding(bottom = 12.dp)
+                                showActions = true
                             )
                         }
                     }

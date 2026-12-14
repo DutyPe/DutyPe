@@ -137,9 +137,20 @@ export function JobCategoryGuide({ page, liveJobs }: { page: LegacyPageDescripto
 
         <aside className="category-page-aside">
           <section className="category-live-action">
-            <span className="section-label">YOUR NEXT OPPORTUNITY</span>
-            <h2>Current openings</h2>
-            <a href="#live-jobs" className="button">View live jobs<SiteIcon name="arrow-right" /></a>
+            <span className="section-label">ROLE &amp; MARKET OVERVIEW</span>
+            <h2>Working in {category?.name ?? "local operations"}{guide.city ? ` (${guide.city})` : ""}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              {category?.name ?? "Local service"} openings{guide.city ? ` across ${guide.city}` : " across Indian cities"} span daily-shift and full-time monthly schedules depending on neighborhood demand, shift timing, and experience. Workers typically start with direct employer verification, clear shift hours, and zero recruitment fees. Before accepting a role, confirm exact reporting location, overtime rules, and payout frequency (daily cash/UPI or monthly bank transfer). Read our{" "}
+              <Link href="/guides/daily-wage-and-warehouse-salary-guide-india" className="font-semibold text-emerald-700 underline">
+                salary &amp; wage benchmarks
+              </Link>{" "}
+              and{" "}
+              <Link href="/guides/how-to-avoid-job-scams-india" className="font-semibold text-emerald-700 underline">
+                scam prevention guide
+              </Link>{" "}
+              for detailed preparation tips.
+            </p>
+            <a href="#live-jobs" className="button mt-4">View live jobs<SiteIcon name="arrow-right" /></a>
           </section>
           <section className="category-safety-note">
             <SiteIcon name="shield-check" />
@@ -189,9 +200,18 @@ export function CityJobGuide({ page, liveJobs }: { page: LegacyPageDescriptor; l
         <CategoryGrid city={page.city} />
       </section>
       <section className="discovery-section">
-        <h2>Find work in {page.city}</h2>
-        <p>Availability, pay and work locations vary by employer. Check current listings in the DutyPe Android app.</p>
-        <a href="#live-jobs" className="button">View live jobs<SiteIcon name="arrow-right" /></a>
+        <h2>Local Hiring Overview in {page.city}</h2>
+        <p>
+          Local businesses, logistics hubs, retail outlets, clinics, and households in {page.city} regularly hire neighborhood staff for delivery, warehouse picking and packing, commercial driving, security, housekeeping, and shop helper roles. Most employers prefer candidates living within a short commute so shifts start reliably on time. Depending on the employer and shift schedule, compensation may be structured as daily cash/UPI payouts for short-term shifts or fixed monthly salaries with overtime and attendance incentives for full-time roles.
+        </p>
+        <p className="mt-3">
+          Before reporting for any shift in {page.city}, carry original Aadhaar and PAN cards for employer verification, confirm exact reporting hours and break times, and review our{" "}
+          <Link href="/guides/documents-needed-for-factory-and-warehouse-jobs" className="font-semibold text-emerald-700 underline">
+            worker onboarding document checklist
+          </Link>
+          . Genuine employers on DutyPe never charge registration or uniform fees.
+        </p>
+        <a href="#live-jobs" className="button mt-4">View live jobs<SiteIcon name="arrow-right" /></a>
       </section>
       <section className="discovery-section">
         <h2>Before accepting a job in {page.city}</h2>

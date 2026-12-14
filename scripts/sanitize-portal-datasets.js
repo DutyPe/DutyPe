@@ -70,9 +70,11 @@ function parseIsoDate(raw) {
   return "";
 }
 
-function sanitizeJobsPortal() {
-  const p = path.resolve(__dirname, "../jobs-portal/data/jobs.json");
+function sanitizeJobsDataset(relJsonPath, relFeedPath, label) {
+  const p = path.resolve(__dirname, relJsonPath);
+  if (!fs.existsSync(p)) return;
   const raw = JSON.parse(fs.readFileSync(p, "utf8"));
+  const todayIso = new Date().toISOString().slice(0, 10);
   const cleaned = raw
     .filter((j) => !DEMO_RE.test(`${j.title || ""} ${j.recruitmentBoard || ""} ${j.summary || ""}`))
     .map((j) => {
@@ -98,11 +100,17 @@ function sanitizeJobsPortal() {
           ...(links.resultUrl ? { resultUrl: cleanExternalLink(links.resultUrl, safeOfficialSite) } : {}),
         },
       };
-    });
+    })
+    .filter((j) => !j.lastDateISO || j.lastDateISO >= todayIso);
 
   fs.writeFileSync(p, JSON.stringify(cleaned, null, 2) + "\n", "utf8");
-  fs.writeFileSync(path.resolve(__dirname, "../jobs-portal/public/jobs-feed.json"), JSON.stringify(cleaned) + "\n", "utf8");
-  console.log(`jobs-portal sanitized: ${raw.length} -> ${cleaned.length}`);
+  fs.writeFileSync(path.resolve(__dirname, relFeedPath), JSON.stringify(cleaned) + "\n", "utf8");
+  console.log(`${label} sanitized: ${raw.length} -> ${cleaned.length}`);
+}
+
+function sanitizeJobsPortal() {
+  sanitizeJobsDataset("../jobs-portal/data/jobs.json", "../jobs-portal/public/jobs-feed.json", "jobs-portal");
+  sanitizeJobsDataset("../freejobsalert-portal/data/jobs.json", "../freejobsalert-portal/public/jobs-feed.json", "freejobsalert-portal");
 }
 
 function sanitizeGovtJobsPortal() {
@@ -129,7 +137,8 @@ function sanitizeGovtJobsPortal() {
         importantDates: filteredDates,
         importantLinks: filteredLinks,
       };
-    });
+    })
+    .filter((j) => !j.lastDateISO || j.lastDateISO >= new Date().toISOString().slice(0, 10));
 
   fs.writeFileSync(p, JSON.stringify(cleaned, null, 2) + "\n", "utf8");
 

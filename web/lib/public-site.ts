@@ -37,36 +37,45 @@ export const coreSeoKeywords = [
 export const primaryNav = [
   { href: "/", label: "Home" },
   { href: "/jobs", label: "Find jobs" },
+  { href: "/guides", label: "Worker guides" },
+  { href: "/about", label: "About us" },
   { href: "/employer", label: "For employers" },
-  { href: "/safety", label: "Safety" },
-  { href: "/faq", label: "Help centre" }
+  { href: "/safety", label: "Safety" }
 ];
 
 export const footerGroups = [
   {
-    title: "Browse",
+    title: "Company",
     links: [
-      { href: "/jobs", label: "All jobs" },
-      { href: "/delivery-jobs", label: "Delivery jobs" },
-      { href: "/driver-jobs", label: "Driver jobs" },
-      { href: "/maid-jobs", label: "Maid jobs" }
+      { href: "/about", label: "About DutyPe" },
+      { href: "/guides", label: "Career & worker guides" },
+      { href: "/employer", label: "For employers" },
+      { href: "/safety", label: "Safety guidelines" }
+    ]
+  },
+  {
+    title: "Portals",
+    links: [
+      { href: "https://jobs.dutype.in", label: "Jobs Portal" },
+      { href: "https://govtjobsalerts.dutype.in", label: "Govt Jobs Alerts" },
+      { href: "https://jobalerts.dutype.in", label: "Job Alerts" },
+      { href: "https://freejobsalert.dutype.in", label: "Free Job Alert" }
     ]
   },
   {
     title: "Support",
     links: [
       { href: "/contact", label: "Contact us" },
-      { href: "/faq", label: "FAQ" },
-      { href: "/safety", label: "Safety" },
+      { href: "/faq", label: "Help centre & FAQ" },
       { href: `mailto:${SUPPORT_EMAIL}`, label: "Email support" }
     ]
   },
   {
     title: "Legal",
     links: [
-      { href: "/privacy", label: "Privacy" },
-      { href: "/terms", label: "Terms" },
-      { href: "/refund", label: "Refunds" }
+      { href: "/privacy", label: "Privacy policy" },
+      { href: "/terms", label: "Terms of service" },
+      { href: "/refund", label: "Refund policy" }
     ]
   }
 ];
@@ -1571,7 +1580,8 @@ export function getKnownLegacySlugs() {
 export function getPublicPageMetadata(slug: string): Metadata {
   const page = resolveLegacyPage(slug);
   if (!page) return {};
-  const indexable = getKnownLegacySlugs().includes(slug);
+  const isThinJobWall = Boolean(page.city || page.category || slug === "jobs-near-me");
+  const indexable = !isThinJobWall && getKnownLegacySlugs().includes(slug);
   const url = `${SITE_URL}/${slug}`;
 
   return {

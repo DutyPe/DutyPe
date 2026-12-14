@@ -82,16 +82,21 @@ export async function uidForPhone(phone: string): Promise<string> {
 
 // ─────────────────────────────── WhatsApp ───────────────────────────────
 
-async function sendOnWhatsapp(phone: string, code: string): Promise<boolean> {
+const ALLOWED_TEMPLATES = new Set(["dutype_login_otp", "rentx_login_otp_v2"]);
+
+async function sendOnWhatsapp(phone: string, code: string, templateOverride?: string): Promise<boolean> {
   const version = process.env.WHATSAPP_API_VERSION || "v21.0";
   const url = `https://graph.facebook.com/${version}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+  const template = (templateOverride && ALLOWED_TEMPLATES.has(templateOverride))
+    ? templateOverride
+    : (process.env.WHATSAPP_TEMPLATE || "");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
   try {
     const res = await net.fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": `Bearer ${(process.env.WHATSAPP_TOKEN || "").trim()}` },
-      body: JSON.stringify(whatsappTemplateBody(phone, code, process.env.WHATSAPP_TEMPLATE || "",
+      body: JSON.stringify(whatsappTemplateBody(phone, code, template,
         process.env.WHATSAPP_TEMPLATE_LANG || "en")),
       signal: controller.signal,
     });
@@ -211,7 +216,8 @@ export const sendWhatsappOtp = onCallSecured(
       fail("resource-exhausted", "Too many codes for this number. Please try again later.");
     }
 
-    const waOk = await sendOnWhatsapp(phone, code);
+    const templateOverride = typeof data.template === "string" ? data.template.trim() : undefined;
+    const waOk = await sendOnWhatsapp(phone, code, templateOverride);
     if (waOk) {
       return { sent: true, channel: "whatsapp", expiresInSec: CODE_TTL_MS / 1000, sameCode: decision.reused };
     }

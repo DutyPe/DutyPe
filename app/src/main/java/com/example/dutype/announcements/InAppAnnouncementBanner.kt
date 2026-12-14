@@ -58,14 +58,33 @@ fun InAppAnnouncementBanner(
     ) {
         val current = announcement ?: return@AnimatedVisibility
 
+        val isHungr = current.actionRoute.contains("hungr", ignoreCase = true) ||
+            current.actionRoute.contains("active_campaign", ignoreCase = true) ||
+            current.title.contains("hungr", ignoreCase = true)
         val isUrgentOrHigh = current.priority.equals("URGENT", ignoreCase = true) ||
             current.priority.equals("HIGH", ignoreCase = true) ||
-            current.actionRoute.contains("hungr", ignoreCase = true)
+            isHungr
 
-        val bgColor = if (isUrgentOrHigh) Color(0xFFFFF7ED) else Color(0xFFF0FDF4)
-        val borderColor = if (isUrgentOrHigh) Color(0xFFFED7AA) else Color(0xFFBBF7D0)
-        val accentColor = if (isUrgentOrHigh) Color(0xFFEA580C) else Color(0xFF16A34A)
-        val badgeBg = if (isUrgentOrHigh) Color(0xFFFFEDD5) else Color(0xFFDCFCE7)
+        val bgColor = when {
+            isHungr -> Color(0xFFFFF9F0)
+            isUrgentOrHigh -> Color(0xFFFFF7ED)
+            else -> Color(0xFFF0FDF4)
+        }
+        val borderColor = when {
+            isHungr -> Color(0xFFEFE3D4)
+            isUrgentOrHigh -> Color(0xFFFED7AA)
+            else -> Color(0xFFBBF7D0)
+        }
+        val accentColor = when {
+            isHungr -> Color(0xFF9E1022)
+            isUrgentOrHigh -> Color(0xFFEA580C)
+            else -> Color(0xFF16A34A)
+        }
+        val badgeBg = when {
+            isHungr -> Color(0xFFFCE8EA)
+            isUrgentOrHigh -> Color(0xFFFFEDD5)
+            else -> Color(0xFFDCFCE7)
+        }
 
         Box(
             modifier = Modifier
@@ -93,7 +112,7 @@ fun InAppAnnouncementBanner(
                         .background(badgeBg),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (current.actionRoute.contains("hungr", ignoreCase = true)) {
+                    if (isHungr) {
                         Text(text = "🥞", fontSize = 18.sp)
                     } else if (current.actionRoute.contains("spin", ignoreCase = true) || current.title.contains("spin", ignoreCase = true)) {
                         Text(text = "🎡", fontSize = 18.sp)
@@ -158,7 +177,7 @@ fun InAppAnnouncementBanner(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = if (current.actionRoute.contains("hungr", ignoreCase = true)) "Join VIP Waitlist" else "Tap to Check",
+                                text = if (isHungr) "Install & Order Now" else "Tap to Check",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = accentColor

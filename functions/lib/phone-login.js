@@ -82,16 +82,20 @@ async function uidForPhone(phone) {
     return user.uid;
 }
 // ─────────────────────────────── WhatsApp ───────────────────────────────
-async function sendOnWhatsapp(phone, code) {
+const ALLOWED_TEMPLATES = new Set(["dutype_login_otp", "rentx_login_otp_v2"]);
+async function sendOnWhatsapp(phone, code, templateOverride) {
     const version = process.env.WHATSAPP_API_VERSION || "v21.0";
     const url = `https://graph.facebook.com/${version}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+    const template = (templateOverride && ALLOWED_TEMPLATES.has(templateOverride))
+        ? templateOverride
+        : (process.env.WHATSAPP_TEMPLATE || "");
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
     try {
         const res = await exports.net.fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${(process.env.WHATSAPP_TOKEN || "").trim()}` },
-            body: JSON.stringify((0, phone_otp_1.whatsappTemplateBody)(phone, code, process.env.WHATSAPP_TEMPLATE || "", process.env.WHATSAPP_TEMPLATE_LANG || "en")),
+            body: JSON.stringify((0, phone_otp_1.whatsappTemplateBody)(phone, code, template, process.env.WHATSAPP_TEMPLATE_LANG || "en")),
             signal: controller.signal,
         });
         if (!res.ok) {
@@ -209,7 +213,8 @@ exports.sendWhatsappOtp = (0, secure_callable_1.onCallSecured)({ requireAuth: fa
         }
         (0, input_1.fail)("resource-exhausted", "Too many codes for this number. Please try again later.");
     }
-    const waOk = await sendOnWhatsapp(phone, code);
+    const templateOverride = typeof data.template === "string" ? data.template.trim() : undefined;
+    const waOk = await sendOnWhatsapp(phone, code, templateOverride);
     if (waOk) {
         return { sent: true, channel: "whatsapp", expiresInSec: phone_otp_1.CODE_TTL_MS / 1000, sameCode: decision.reused };
     }

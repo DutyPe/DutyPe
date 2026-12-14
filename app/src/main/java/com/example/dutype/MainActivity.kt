@@ -225,6 +225,7 @@ class MainActivity : ComponentActivity() {
             Timber.d("Build variant: ${buildVariantName()}")
         }
         logNotificationTapTelemetry(source = "on_create", sourceIntent = launchIntent)
+        com.example.dutype.utils.AppReviewHelper.recordAppOpen(applicationContext)
 
         // Log notification intent if present
         if (launchIntent?.getBooleanExtra("from_notification", false) == true) {
